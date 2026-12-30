@@ -70,11 +70,23 @@ public class DiscoveryJdbcRepository {
             return List.of();
         }
         String currentGender = genders.get(0);
+        if (currentGender == null || currentGender.isBlank()) {
+            return List.of();
+        }
+        String normalizedCurrentGender = currentGender.trim().toLowerCase();
+        String targetGender = switch (normalizedCurrentGender) {
+            case "male" -> "female";
+            case "female" -> "male";
+            default -> null;
+        };
         int cappedSize = Math.min(Math.max(size, 1), 50);
         int offset = Math.max(page, 0) * cappedSize;
 
         MapSqlParameterSource params = new MapSqlParameterSource("uid", currentUserId);
-        params.addValue("currentGender", currentGender);
+        params.addValue("currentGender", normalizedCurrentGender);
+        if (targetGender != null) {
+            params.addValue("targetGender", targetGender);
+        }
         StringBuilder sql = new StringBuilder("""
                 SELECT
                     u.id AS user_id,
@@ -129,10 +141,14 @@ public class DiscoveryJdbcRepository {
                   AND u.enabled = TRUE
                   AND COALESCE(u.account_status, 'ACTIVE') = 'ACTIVE'
                   AND up.gender IS NOT NULL
-                  AND up.gender <> :currentGender
                   AND hp.id IS NULL
                   AND bu.id IS NULL
                 """);
+        if (targetGender != null) {
+            sql.append(" AND LOWER(TRIM(up.gender)) = :targetGender ");
+        } else {
+            sql.append(" AND LOWER(TRIM(up.gender)) <> :currentGender ");
+        }
 
         String kw = filters.get("keyword") != null ? String.valueOf(filters.get("keyword")).trim() : "";
         if (!kw.isBlank()) {
