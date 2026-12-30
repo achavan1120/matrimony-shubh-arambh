@@ -168,7 +168,11 @@ export default function ProfileDetailScreen({ route, navigation }) {
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={true}
+      >
         <View style={styles.wrapper}>
           <View style={[styles.hero, shadow]}>
             {detail.photoUrl && !detail.photoLocked ? (
@@ -305,8 +309,17 @@ export default function ProfileDetailScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  scroll: { padding: 14, paddingBottom: 88 },
+  screen: {
+    flex: 1,
+    minHeight: 0,
+    overflow: 'hidden',
+    backgroundColor: colors.background,
+  },
+  scrollView: {
+    flex: 1,
+    minHeight: 0,
+  },
+  scroll: { padding: 14, paddingBottom: 24 },
   wrapper: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   hero: { backgroundColor: colors.surface, borderRadius: radii.lg, overflow: 'hidden', borderWidth: 1, borderColor: colors.border, marginBottom: 12 },

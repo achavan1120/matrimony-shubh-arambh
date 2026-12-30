@@ -81,7 +81,7 @@ export default function ProfileWizardScreen({ navigation }) {
   const progress = Math.round(((step + 1) / STEP_KEYS.length) * 100);
 
   return (
-    <View style={{ flex: 1, height: '100vh', overflow: 'auto' }}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.scroll}>
       <View style={styles.wrapper}>
         <Text style={styles.stepLabel}>{t(STEP_KEYS[step])} ({step + 1}/{STEP_KEYS.length})</Text>
         <View style={styles.track}><View style={[styles.fill, { width: `${progress}%` }]} /></View>
@@ -210,7 +210,7 @@ export default function ProfileWizardScreen({ navigation }) {
           </TouchableOpacity>
         </View>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -240,7 +240,7 @@ function Toggle({ label, value, onChange }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, backgroundColor: colors.background, overflowY: 'auto' },
   scroll: { padding: 14, paddingBottom: 32, flexGrow: 1 },
   wrapper: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },

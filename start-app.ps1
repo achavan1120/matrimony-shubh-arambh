@@ -15,11 +15,14 @@ if (Test-Path -LiteralPath $mavenBin) {
   $env:PATH = "$mavenBin;$env:PATH"
 }
 
+$backendDir = $PSScriptRoot
+$frontendDir = Join-Path $PSScriptRoot "rn_app"
+
 Write-Host "==> Starting backend (Spring Boot) on http://localhost:8080" -ForegroundColor Cyan
-$backend = Start-Process powershell.exe -ArgumentList "-NoExit", "-Command", "`$env:JAVA_HOME='$env:JAVA_HOME'; $env:SPRING_PROFILES_ACTIVE='test'; mvn spring-boot:run" -WorkingDirectory "C:\Users\jyotsna\source\repos\matrimony" -PassThru
+$backend = Start-Process powershell.exe -ArgumentList "-NoExit", "-Command", "`$env:JAVA_HOME='$env:JAVA_HOME'; $env:SPRING_PROFILES_ACTIVE='test'; mvn spring-boot:run" -WorkingDirectory $backendDir -PassThru
 
 Write-Host "==> Starting frontend (Expo Web) on http://localhost:19006" -ForegroundColor Cyan
-$frontend = Start-Process powershell.exe -ArgumentList "-NoExit", "-Command", "`$env:CI=1; node node_modules/expo/bin/cli start --web --port 19006" -WorkingDirectory "C:\Users\jyotsna\source\repos\matrimony\rn_app" -PassThru
+$frontend = Start-Process powershell.exe -ArgumentList "-NoExit", "-Command", "`$env:CI=1; node node_modules/expo/bin/cli start --web --port 19006" -WorkingDirectory $frontendDir -PassThru
 
 Write-Host ""
 Write-Host "Both services started." -ForegroundColor Green

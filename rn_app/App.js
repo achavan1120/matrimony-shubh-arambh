@@ -37,14 +37,14 @@ const webStyles = StyleSheet.create({
   shell: {
     width: '100%',
     height: Platform.OS === 'web' ? '100vh' : '100%',
-    overflow: 'hidden',
+    overflow: 'auto',
     flexDirection: 'column',
   },
   content: {
     flex: 1,
     minHeight: 0,
     minWidth: 0,
-    overflow: 'hidden',
+    overflow: 'auto',
   },
   topBar: {
     width: '100%',
@@ -227,7 +227,11 @@ export default function App() {
     <I18nProvider>
       <AuthContext.Provider value={authContext}>
         <NavigationContainer>
-          <Stack.Navigator>
+          <Stack.Navigator
+            screenOptions={{
+              cardStyle: Platform.OS === 'web' ? { flex: 1, minHeight: 0, overflow: 'hidden' } : { flex: 1 },
+            }}
+          >
             {isAuthenticated ? (
               <>
                 <Stack.Screen name="App" component={AppTabs} options={{ headerShown: false }} />

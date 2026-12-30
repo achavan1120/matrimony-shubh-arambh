@@ -1,11 +1,30 @@
 #!/usr/bin/env bash
 # Start Matrimonial App - Backend + Frontend
-# Run from repo root: ./start-app.sh
+# Run from repo root: ./start-app.sh [--restart]
+#
+# --restart stops any running backend/frontend first, so the app always
+# starts from this checkout instead of reusing a stale instance elsewhere.
 
 set -euo pipefail
 
 BACKEND_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FRONTEND_DIR="$BACKEND_DIR/rn_app"
+
+RESTART=0
+for arg in "$@"; do
+  case "$arg" in
+    --restart|-r) RESTART=1 ;;
+    *) echo "Unknown option: $arg" >&2; exit 1 ;;
+  esac
+done
+
+echo "Repo: $BACKEND_DIR"
+echo "Web:  $FRONTEND_DIR"
+
+EXPO_EXTRA_ARGS=""
+if [ "$RESTART" = "1" ]; then
+  EXPO_EXTRA_ARGS="--clear"
+fi
 
 SSL_ENABLED="${SSL_ENABLED:-false}"
 if [ "$(printf '%s' "$SSL_ENABLED" | tr '[:upper:]' '[:lower:]')" = "false" ]; then
@@ -119,7 +138,16 @@ else
   NPM_CMD=npm.cmd
 fi
 
+if [ "$RESTART" = "1" ]; then
+  echo "==> Restarting services..."
+  bash "$BACKEND_DIR/stop-app.sh" >/dev/null 2>&1 || true
+  sleep 1
+fi
+
 if curl $CURL_HEALTH_FLAGS --max-time 3 "${BACKEND_URL}/api/public/health" >/dev/null 2>&1; then
+  if [ "$RESTART" != "1" ]; then
+    echo "NOTE: Backend already running; use --restart to pick up backend changes."
+  fi
   echo "Backend already running on ${BACKEND_URL}."
 else
   # Start backend in background
@@ -160,6 +188,10 @@ start_frontend() {
   fi
 
   if curl -sf --max-time 3 http://localhost:19006/ >/dev/null 2>&1; then
+    if [ "$RESTART" != "1" ]; then
+      echo "WARNING: A frontend is already running on http://localhost:19006 and may be from a different checkout."
+      echo "Use './start-app.sh --restart' to restart it, or './stop-app.sh' first."
+    fi
     echo "Frontend already running on http://localhost:19006."
     FRONTEND_READY=true
     return 0
@@ -183,7 +215,7 @@ start_frontend() {
   (
     cd "$FRONTEND_DIR"
     export CI=1
-    nohup node node_modules/expo/bin/cli start --web --port 19006 > frontend.log 2>&1 &
+    nohup node node_modules/expo/bin/cli start --web --port 19006 $EXPO_EXTRA_ARGS > frontend.log 2>&1 &
     echo $! > frontend.pid
   )
 

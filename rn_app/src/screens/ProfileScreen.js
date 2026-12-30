@@ -402,7 +402,7 @@ export default function ProfileScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, minHeight: 0, backgroundColor: colors.background },
   scroll: { padding: 16, paddingBottom: 36 },
   wrapper: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background },
