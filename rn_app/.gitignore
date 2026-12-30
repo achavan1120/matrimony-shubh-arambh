@@ -1,0 +1,13 @@
+# Expo / React Native
+node_modules/
+.expo/
+ios/build/
+android/build/
+android/app/build/
+*.log
+.DS_Store
+dist/
+build/
+.web/
+.expo-shared/
+*.pem

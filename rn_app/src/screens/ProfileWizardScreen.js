@@ -1,0 +1,271 @@
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  ScrollView,
+  TouchableOpacity,
+  Switch,
+  StyleSheet,
+  ActivityIndicator,
+} from 'react-native';
+import { matrimonyService } from '../services/matrimony';
+import { colors, radii, shadow, maxContentWidth } from '../theme';
+import { useI18n } from '../i18n';
+
+const STEP_KEYS = [
+  'basicIdentity',
+  'communityAndBeliefs',
+  'educationAndCareer',
+  'familyBackground',
+  'lifestyleAndBio',
+  'photosAndPrivacy',
+];
+
+const BIO_PROMPTS = [
+  'Software engineer who enjoys travel, family dinners, and classical music.',
+  'Warm, ambitious professional looking for a respectful and supportive life partner.',
+  'Balanced blend of traditional values and modern outlook.',
+];
+
+export default function ProfileWizardScreen({ navigation }) {
+  const { t } = useI18n();
+  const [step, setStep] = useState(0);
+  const [form, setForm] = useState({});
+  const [photoInput, setPhotoInput] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+
+  useEffect(() => {
+    matrimonyService.getExtendedProfile()
+      .then((data) => setForm(data || {}))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const setField = (k, v) => setForm((prev) => ({ ...prev, [k]: v }));
+
+  const saveStep = async (exitAfter = false) => {
+    setSaving(true);
+    setMsg('');
+    setErr('');
+    try {
+      const updated = await matrimonyService.saveWizard(form);
+      setForm(updated);
+      setMsg(t('savedProfileCompleteness', { percent: updated.completionPercent }));
+      if (exitAfter) navigation.goBack();
+      else if (step < STEP_KEYS.length - 1) setStep((s) => s + 1);
+    } catch (e) {
+      setErr(e.response?.data?.message || e.message || t('failedToSave'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const addGalleryPhoto = async () => {
+    if (!photoInput.trim()) return;
+    try {
+      await matrimonyService.addPhoto(photoInput.trim(), !form.photoUrl);
+      const updated = await matrimonyService.getExtendedProfile();
+      setForm(updated);
+      setPhotoInput('');
+      setMsg(t('photoAddedToGallery'));
+    } catch (e) {
+      setErr(e.response?.data?.message || e.message);
+    }
+  };
+
+  if (loading) return <View style={styles.center}><ActivityIndicator size="large" color={colors.primary} /></View>;
+
+  const progress = Math.round(((step + 1) / STEP_KEYS.length) * 100);
+
+  return (
+    <View style={{ flex: 1, height: '100vh', overflow: 'auto' }}>
+      <View style={styles.wrapper}>
+        <Text style={styles.stepLabel}>{t(STEP_KEYS[step])} ({step + 1}/{STEP_KEYS.length})</Text>
+        <View style={styles.track}><View style={[styles.fill, { width: `${progress}%` }]} /></View>
+
+        {err ? <Text style={styles.err}>{err}</Text> : null}
+        {msg ? <Text style={styles.msg}>{msg}</Text> : null}
+
+        <View style={[styles.card, shadow]}>
+          {step === 0 ? (
+            <>
+              <Field label={t('fullName')} value={form.fullName} onChange={(v) => setField('fullName', v)} />
+              <Toggle label={t('showInitialsOnly')} value={Boolean(form.displayInitialsOnly)} onChange={(v) => setField('displayInitialsOnly', v)} />
+              <Field label={t('genderFemaleMaleOther')} value={form.gender} onChange={(v) => setField('gender', v)} />
+              <Field label={t('dateOfBirthFormat')} value={form.dateOfBirth} onChange={(v) => setField('dateOfBirth', v)} />
+              <Field label={t('age')} value={form.age} keyboardType="numeric" onChange={(v) => setField('age', v)} />
+              <Field label={t('heightCm')} value={form.heightCm} keyboardType="numeric" onChange={(v) => setField('heightCm', v)} />
+              <Field label={t('maritalStatus')} value={form.maritalStatus} placeholder="Never Married / Divorced / Widowed" onChange={(v) => setField('maritalStatus', v)} />
+              <Field label={t('motherTongue')} value={form.motherTongue} onChange={(v) => setField('motherTongue', v)} />
+              <Field label={t('city')} value={form.city} onChange={(v) => setField('city', v)} />
+              <Field label={t('state')} value={form.state} onChange={(v) => setField('state', v)} />
+              <Field label={t('country')} value={form.country} onChange={(v) => setField('country', v)} />
+            </>
+          ) : null}
+
+          {step === 1 ? (
+            <>
+              <Field label={t('religion')} value={form.religion} onChange={(v) => setField('religion', v)} />
+              <Field label={t('casteCommunity')} value={form.caste} onChange={(v) => setField('caste', v)} />
+              <Toggle label={t('casteNoBar')} value={Boolean(form.casteNoBar)} onChange={(v) => setField('casteNoBar', v)} />
+              <Field label={t('subCaste')} value={form.subCaste} onChange={(v) => setField('subCaste', v)} />
+              <Field label={t('gotra')} value={form.gotra} onChange={(v) => setField('gotra', v)} />
+              <Field label={t('timeOfBirth')} value={form.birthTime} placeholder="e.g. 08:30 AM" onChange={(v) => setField('birthTime', v)} />
+              <Field label={t('placeOfBirth')} value={form.birthPlace} onChange={(v) => setField('birthPlace', v)} />
+              <Field label={t('manglikStatus')} value={form.manglik} placeholder="Yes / No / Anshik" onChange={(v) => setField('manglik', v)} />
+            </>
+          ) : null}
+
+          {step === 2 ? (
+            <>
+              <Field label={t('highestQualification')} value={form.education} onChange={(v) => setField('education', v)} />
+              <Field label={t('collegeUniversity')} value={form.college} onChange={(v) => setField('college', v)} />
+              <Field label={t('employmentType')} value={form.employmentType} placeholder="Private / Govt / Business / Self-Employed" onChange={(v) => setField('employmentType', v)} />
+              <Field label={t('occupationRole')} value={form.occupation} onChange={(v) => setField('occupation', v)} />
+              <Field label={t('annualIncomeLabel')} value={form.annualIncomeLabel} placeholder="e.g. 12–18 LPA" onChange={(v) => setField('annualIncomeLabel', v)} />
+              <Field label={t('annualIncomeInr')} value={form.annualIncomeInr} keyboardType="numeric" onChange={(v) => setField('annualIncomeInr', v)} />
+            </>
+          ) : null}
+
+          {step === 3 ? (
+            <>
+              <Field label={t('familyType')} value={form.familyType} placeholder="Nuclear / Joint" onChange={(v) => setField('familyType', v)} />
+              <Field label={t('familyValues')} value={form.familyValues} placeholder="Traditional / Moderate / Liberal" onChange={(v) => setField('familyValues', v)} />
+              <Field label={t('fathersOccupation')} value={form.fatherOccupation} onChange={(v) => setField('fatherOccupation', v)} />
+              <Field label={t('mothersOccupation')} value={form.motherOccupation} onChange={(v) => setField('motherOccupation', v)} />
+              <Field label={t('brothersCount')} value={form.brothersCount} keyboardType="numeric" onChange={(v) => setField('brothersCount', v)} />
+              <Field label={t('brothersMarried')} value={form.brothersMarried} keyboardType="numeric" onChange={(v) => setField('brothersMarried', v)} />
+              <Field label={t('sistersCount')} value={form.sistersCount} keyboardType="numeric" onChange={(v) => setField('sistersCount', v)} />
+              <Field label={t('sistersMarried')} value={form.sistersMarried} keyboardType="numeric" onChange={(v) => setField('sistersMarried', v)} />
+              <Field label={t('ancestralOrigin')} value={form.ancestralOrigin} onChange={(v) => setField('ancestralOrigin', v)} />
+            </>
+          ) : null}
+
+          {step === 4 ? (
+            <>
+              <Field label={t('diet')} value={form.diet} placeholder="Veg / Non-Veg / Eggetarian / Jain / Vegan" onChange={(v) => setField('diet', v)} />
+              <Field label={t('smoking')} value={form.smoking} placeholder="No / Occasionally / Yes" onChange={(v) => setField('smoking', v)} />
+              <Field label={t('drinking')} value={form.drinking} placeholder="No / Socially / Yes" onChange={(v) => setField('drinking', v)} />
+              <Field label={t('hobbiesInterests')} value={form.hobbies} placeholder="Travel, Music, Reading" onChange={(v) => setField('hobbies', v)} />
+              <Field label={t('aboutMe')} value={form.bio} multiline onChange={(v) => setField('bio', v)} />
+              <Text style={styles.promptTitle}>{t('quickBioSuggestions')}</Text>
+              {BIO_PROMPTS.map((p) => (
+                <TouchableOpacity key={p} style={styles.promptChip} onPress={() => setField('bio', p)}>
+                  <Text style={styles.promptText}>{p}</Text>
+                </TouchableOpacity>
+              ))}
+            </>
+          ) : null}
+
+          {step === 5 ? (
+            <>
+              <Field label={t('primaryPhotoUrl')} value={form.photoUrl} onChange={(v) => setField('photoUrl', v)} />
+              <Field label={t('phone')} value={form.phone} onChange={(v) => setField('phone', v)} />
+              <Text style={styles.label}>{t('contactPrivacy')}</Text>
+              <View style={styles.chipRow}>
+                {['ACCEPTED_PAID', 'HIDE_UNTIL_APPROVED'].map((p) => (
+                  <TouchableOpacity
+                    key={p}
+                    style={[styles.chip, form.contactPrivacy === p && styles.chipActive]}
+                    onPress={() => setField('contactPrivacy', p)}
+                  >
+                    <Text style={[styles.chipText, form.contactPrivacy === p && styles.chipTextActive]}>{p}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              <Field label={t('addGalleryPhotoUrl')} value={photoInput} onChange={setPhotoInput} />
+              <TouchableOpacity style={styles.addPhotoBtn} onPress={addGalleryPhoto}>
+                <Text style={styles.addPhotoText}>{t('addToGallery')} ({(form.photos || []).length}/8)</Text>
+              </TouchableOpacity>
+              <Text style={styles.label}>{t('photoVisibility')}</Text>
+              <View style={styles.chipRow}>
+                {['PUBLIC', 'ACCEPTED_ONLY', 'BLUR_UNTIL_APPROVED'].map((p) => (
+                  <TouchableOpacity
+                    key={p}
+                    style={[styles.chip, form.photoPrivacy === p && styles.chipActive]}
+                    onPress={() => setField('photoPrivacy', p)}
+                  >
+                    <Text style={[styles.chipText, form.photoPrivacy === p && styles.chipTextActive]}>{p}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </>
+          ) : null}
+        </View>
+
+        <View style={styles.btnRow}>
+          {step > 0 ? (
+            <TouchableOpacity style={styles.secBtn} onPress={() => setStep((s) => s - 1)}>
+              <Text style={styles.secText}>{t('back')}</Text>
+            </TouchableOpacity>
+          ) : null}
+          <TouchableOpacity style={styles.secBtn} onPress={() => saveStep(true)} disabled={saving}>
+            <Text style={styles.secText}>{t('saveAndExit')}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.priBtn} onPress={() => saveStep(step === STEP_KEYS.length - 1)} disabled={saving}>
+            <Text style={styles.priText}>{step === STEP_KEYS.length - 1 ? t('finish') : t('saveAndNext')}</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function Field({ label, value, onChange, multiline, placeholder, keyboardType }) {
+  return (
+    <View style={{ marginBottom: 10 }}>
+      <Text style={styles.label}>{label}</Text>
+      <TextInput
+        style={[styles.input, multiline && { height: 84, textAlignVertical: 'top', paddingTop: 10 }]}
+        value={value != null ? String(value) : ''}
+        onChangeText={onChange}
+        multiline={multiline}
+        placeholder={placeholder || label}
+        keyboardType={keyboardType || 'default'}
+      />
+    </View>
+  );
+}
+
+function Toggle({ label, value, onChange }) {
+  return (
+    <View style={styles.toggleRow}>
+      <Text style={styles.label}>{label}</Text>
+      <Switch value={value} onValueChange={onChange} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  scroll: { padding: 14, paddingBottom: 32, flexGrow: 1 },
+  wrapper: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  stepLabel: { fontSize: 16, fontWeight: '800', color: colors.text, marginBottom: 6 },
+  track: { height: 8, backgroundColor: colors.surfaceMuted, borderRadius: radii.pill, overflow: 'hidden', marginBottom: 14 },
+  fill: { height: '100%', backgroundColor: colors.primary },
+  card: { backgroundColor: colors.surface, borderRadius: radii.lg, padding: 16, borderWidth: 1, borderColor: colors.border, marginBottom: 14 },
+  label: { fontSize: 12, fontWeight: '600', color: colors.textSecondary, marginBottom: 4 },
+  input: { height: 42, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radii.md, paddingHorizontal: 12, backgroundColor: colors.background, color: colors.text },
+  toggleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  promptTitle: { fontSize: 12, fontWeight: '700', color: colors.primary, marginTop: 6, marginBottom: 6 },
+  promptChip: { backgroundColor: colors.primaryLight, padding: 8, borderRadius: radii.sm, marginBottom: 6 },
+  promptText: { fontSize: 12, color: colors.primary },
+  addPhotoBtn: { backgroundColor: colors.primaryLight, padding: 10, borderRadius: radii.md, alignItems: 'center', marginBottom: 12 },
+  addPhotoText: { color: colors.primary, fontWeight: '700' },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap' },
+  chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.borderStrong, marginRight: 6, marginBottom: 6 },
+  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { fontSize: 11, fontWeight: '700', color: colors.text },
+  chipTextActive: { color: colors.white },
+  btnRow: { flexDirection: 'row' },
+  secBtn: { flex: 1, backgroundColor: colors.surfaceMuted, height: 46, borderRadius: radii.md, justifyContent: 'center', alignItems: 'center', marginRight: 8 },
+  secText: { color: colors.text, fontWeight: '700' },
+  priBtn: { flex: 1, backgroundColor: colors.primary, height: 46, borderRadius: radii.md, justifyContent: 'center', alignItems: 'center' },
+  priText: { color: colors.white, fontWeight: '700' },
+  err: { color: colors.danger, backgroundColor: colors.dangerLight, padding: 10, borderRadius: radii.sm, marginBottom: 10 },
+  msg: { color: colors.success, backgroundColor: colors.successLight, padding: 10, borderRadius: radii.sm, marginBottom: 10 },
+});

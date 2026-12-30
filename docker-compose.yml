@@ -1,0 +1,103 @@
+version: "3.9"
+
+services:
+  db:
+    image: mysql:8.4
+    container_name: matrimonial-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-matrimonial}
+      MYSQL_USER: ${MYSQL_USER:-matrimonial}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-matrimonialpass}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      frontend:
+    image: node:20-alpine
+    container_name: matrimonial-frontend
+    restart: unless-stopped
+    working_dir: /app
+    volumes:
+      - ./rn_app:/app
+    command: sh -c "npm install && npx expo export --platform web && npx serve dist -l 19006"
+    ports:
+      - "19006:19006"
+    networks:
+      - matrimonial-net
+    depends_on:
+      - backend
+
+      - matrimonial-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-rootpassword}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: matrimonial-backend
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
+      SPRING_DATASOURCE_URL: jdbc:mysql://${DB_HOST:-db}:${DB_PORT:-3306}/${MYSQL_DATABASE:-matrimonial}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-matrimonial}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-matrimonialpass}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT: org.hibernate.dialect.MySQLDialect
+      MATRIMONIAL_MOCK_DATA_ENABLED: ${MATRIMONIAL_MOCK_DATA_ENABLED:-true}
+    depends_on:
+      db:
+        condition: service_healthy
+      frontend:
+    image: node:20-alpine
+    container_name: matrimonial-frontend
+    restart: unless-stopped
+    working_dir: /app
+    volumes:
+      - ./rn_app:/app
+    command: sh -c "npm install && npx expo export --platform web && npx serve dist -l 19006"
+    ports:
+      - "19006:19006"
+    networks:
+      - matrimonial-net
+    depends_on:
+      - backend
+
+      - matrimonial-net
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/api/public/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  frontend:
+    image: node:20-alpine
+    container_name: matrimonial-frontend
+    restart: unless-stopped
+    working_dir: /app
+    volumes:
+      - ./rn_app:/app
+    command: sh -c "npm install && npx expo export --platform web && npx serve dist -l 19006"
+    ports:
+      - "19006:19006"
+    networks:
+      - matrimonial-net
+    depends_on:
+      - backend
+
+  matrimonial-net:
+    driver: bridge
+
+volumes:
+  mysql_data:
+    driver: local

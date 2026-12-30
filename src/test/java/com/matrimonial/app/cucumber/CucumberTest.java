@@ -1,0 +1,14 @@
+package com.matrimonial.app.cucumber;
+
+import org.junit.platform.suite.api.ConfigurationParameter;
+import org.junit.platform.suite.api.IncludeEngines;
+import org.junit.platform.suite.api.SelectClasspathResource;
+import org.junit.platform.suite.api.Suite;
+
+@Suite
+@IncludeEngines("cucumber")
+@SelectClasspathResource("features")
+@ConfigurationParameter(key = "cucumber.glue", value = "com.matrimonial.app.cucumber.steps")
+@ConfigurationParameter(key = "cucumber.plugin", value = "pretty, html:target/cucumber/cucumber.html, json:target/cucumber/cucumber.json")
+public class CucumberTest {
+}

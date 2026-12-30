@@ -1,0 +1,14 @@
+target/
+*.log
+.git
+.gitignore
+node_modules/
+rn_app/node_modules/
+rn_app/.expo/
+rn_app/dist/
+rn_app/web-build/
+*.md
+Dockerfile
+docker-compose.yml
+.dockerignore
+src/test/

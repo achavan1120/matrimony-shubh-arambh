@@ -1,0 +1,10 @@
+# SSL / keystores (never commit private keys)
+keystore/
+*.p12
+*.jks
+
+# Runtime logs
+logs/
+*.log
+
+target/
