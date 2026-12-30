@@ -1,5 +1,6 @@
 package com.matrimonial.app.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -31,6 +32,15 @@ public class ProfilePhoto {
 
     @Column(name = "photo_url", nullable = false, length = 1000)
     private String photoUrl;
+
+    @JsonIgnore
+    @Lob
+    @Column(name = "photo_data", columnDefinition = "LONGBLOB")
+    private byte[] photoData;
+
+    @JsonIgnore
+    @Column(name = "photo_content_type", length = 100)
+    private String photoContentType;
 
     @Builder.Default
     @Column(name = "is_primary", nullable = false)

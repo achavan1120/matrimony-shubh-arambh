@@ -10,10 +10,17 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/api/profile")
@@ -41,6 +48,31 @@ public class ExtendedProfileController {
     @PostMapping("/photos")
     public ResponseEntity<ProfilePhoto> addPhoto(@Valid @RequestBody PhotoUrlRequest body) {
         return ResponseEntity.ok(extendedProfileService.addPhoto(body.getPhotoUrl(), body.isPrimary()));
+    }
+
+    @Operation(summary = "Upload an image file to the user's gallery (max 8, max 5 MB)")
+    @PostMapping(value = "/photos/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ProfilePhoto> uploadGalleryPhoto(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(defaultValue = "false") boolean primary) throws IOException {
+        return ResponseEntity.ok(extendedProfileService.uploadPhoto(file, primary));
+    }
+
+    @Operation(summary = "Serve uploaded gallery photo content")
+    @GetMapping("/photos/{photoId}/content")
+    public ResponseEntity<Resource> getGalleryPhotoContent(@PathVariable Long photoId) {
+        ProfilePhoto photo = extendedProfileService.getPhotoContent(photoId);
+        String contentType = photo.getPhotoContentType() != null ? photo.getPhotoContentType() : MediaType.IMAGE_JPEG_VALUE;
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(1, TimeUnit.DAYS).cachePublic())
+                .contentType(MediaType.parseMediaType(contentType))
+                .body(new ByteArrayResource(photo.getPhotoData()));
+    }
+
+    @Operation(summary = "Set a gallery photo as the primary profile photo")
+    @PutMapping("/photos/{photoId}/primary")
+    public ResponseEntity<ProfilePhoto> setPrimaryGalleryPhoto(@PathVariable Long photoId) {
+        return ResponseEntity.ok(extendedProfileService.setPrimaryPhoto(photoId));
     }
 
     @Operation(summary = "Delete a photo from the gallery")

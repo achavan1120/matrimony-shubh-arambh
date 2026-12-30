@@ -15,6 +15,7 @@ import { matrimonyService } from '../services/matrimony';
 import { profileService } from '../services/profile';
 import { OfflineBanner, AccountStateCard } from '../components/StateViews';
 import { colors, radii, shadow, maxContentWidth } from '../theme';
+import { resolveMediaUrl } from '../config';
 import { useI18n } from '../i18n';
 
 const MatchCard = React.memo(function MatchCard({ item, onOpen, onShortlist, onInterest, onSkip }) {
@@ -23,7 +24,7 @@ const MatchCard = React.memo(function MatchCard({ item, onOpen, onShortlist, onI
     <TouchableOpacity style={[styles.matchCard, shadow]} onPress={() => onOpen(item)} activeOpacity={0.85}>
       <View style={styles.photoBox}>
         {item.photoUrl && !item.photoLocked ? (
-          <Image source={{ uri: item.photoUrl }} style={styles.photoImg} />
+          <Image source={{ uri: resolveMediaUrl(item.photoUrl) }} style={styles.photoImg} />
         ) : (
           <View style={styles.photoPlaceholder}>
             <Ionicons name={item.photoLocked ? 'lock-closed-outline' : 'person-outline'} size={40} color={colors.primary} />

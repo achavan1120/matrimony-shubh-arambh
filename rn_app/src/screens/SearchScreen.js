@@ -15,6 +15,7 @@ import { Image } from 'react-native';
 import { matrimonyService } from '../services/matrimony';
 import { AccountStateCard } from '../components/StateViews';
 import { colors, radii, shadow, maxContentWidth } from '../theme';
+import { resolveMediaUrl } from '../config';
 import { useI18n } from '../i18n';
 
 const SORTS = [
@@ -253,7 +254,7 @@ function SearchScreen({ navigation }) {
               >
                 <View style={styles.avatar}>
                   {item.photoUrl ? (
-                    <Image source={{ uri: item.photoUrl }} style={styles.avatarImg} />
+                    <Image source={{ uri: resolveMediaUrl(item.photoUrl) }} style={styles.avatarImg} />
                   ) : (
                     <Text style={styles.avatarText}>{(item.fullName || 'M')[0].toUpperCase()}</Text>
                   )}

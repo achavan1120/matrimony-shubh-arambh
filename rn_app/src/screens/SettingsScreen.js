@@ -18,6 +18,10 @@ export default function SettingsScreen() {
   const [verifyData, setVerifyData] = useState(null);
   const [subject, setSubject] = useState('');
   const [description, setDescription] = useState('');
+  const [ticketCategory, setTicketCategory] = useState('Safety');
+  const [submittingTicket, setSubmittingTicket] = useState(false);
+  const [ticketError, setTicketError] = useState('');
+  const [ticketSuccess, setTicketSuccess] = useState('');
   const [refInput, setRefInput] = useState('');
   const [safetyMsg, setSafetyMsg] = useState('');
   const [photoPrivacy, setPhotoPrivacy] = useState('PUBLIC');
@@ -68,12 +72,29 @@ export default function SettingsScreen() {
     matrimonyService.getSafetyCenter().then(setSafetyData);
   };
   const sendTicket = async () => {
-    if (!subject.trim() || !description.trim()) return;
-    await matrimonyService.submitTicket('Safety', subject.trim(), description.trim());
-    setSubject('');
-    setDescription('');
-    setSafetyMsg(t('supportTicketSubmitted'));
-    matrimonyService.getSafetyCenter().then(setSafetyData);
+    setTicketError('');
+    setTicketSuccess('');
+    if (!subject.trim()) {
+      setTicketError('Please enter a short subject for your ticket.');
+      return;
+    }
+    if (!description.trim()) {
+      setTicketError('Please describe your concern so our team can help.');
+      return;
+    }
+    setSubmittingTicket(true);
+    try {
+      await matrimonyService.submitTicket(ticketCategory, subject.trim(), description.trim());
+      setSubject('');
+      setDescription('');
+      setTicketSuccess(t('supportTicketSubmitted'));
+      const updated = await matrimonyService.getSafetyCenter();
+      setSafetyData(updated);
+    } catch (e) {
+      setTicketError(e.response?.data?.message || e.message || 'Could not submit ticket. Please try again.');
+    } finally {
+      setSubmittingTicket(false);
+    }
   };
   const submitVerification = async (type, docType) => {
     await matrimonyService.submitVerification(type, docType, refInput || 'SAMPLE-DOC');
@@ -178,12 +199,84 @@ export default function SettingsScreen() {
 
         <View style={[styles.card, shadow]}>
           <Text style={styles.title}>{t('helpdeskAndReportTicket')}</Text>
-          {safetyMsg ? <Text style={styles.msg}>{safetyMsg}</Text> : null}
-          <TextInput style={styles.input} placeholder={t('subject')} value={subject} onChangeText={setSubject} />
-          <TextInput style={[styles.input, { height: 74, textAlignVertical: 'top', paddingTop: 8 }]} placeholder={t('describeYourConcern')} multiline value={description} onChangeText={setDescription} />
-          <TouchableOpacity style={styles.btn} onPress={sendTicket}>
-            <Text style={styles.btnText}>{t('submitTicket')}</Text>
+          <Text style={styles.helperText}>
+            Need help or want to report a concern? Send us a ticket and our support team will respond shortly.
+          </Text>
+
+          {ticketSuccess ? (
+            <View style={styles.ticketSuccessBanner}>
+              <Ionicons name="checkmark-circle" size={16} color={colors.success} />
+              <Text style={styles.ticketSuccessText}>{ticketSuccess}</Text>
+            </View>
+          ) : null}
+          {ticketError ? (
+            <View style={styles.ticketErrorBanner}>
+              <Ionicons name="alert-circle" size={16} color={colors.danger} />
+              <Text style={styles.ticketErrorText}>{ticketError}</Text>
+            </View>
+          ) : null}
+
+          <Text style={styles.fieldLabel}>Category</Text>
+          <View style={styles.chipRow}>
+            {['Safety', 'Fake Profile', 'Account', 'Technical', 'Other'].map((cat) => (
+              <TouchableOpacity
+                key={cat}
+                style={[styles.chip, ticketCategory === cat && styles.chipActive]}
+                onPress={() => setTicketCategory(cat)}
+              >
+                <Text style={[styles.chipText, ticketCategory === cat && styles.chipTextActive]}>{cat}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          <Text style={styles.fieldLabel}>{t('subject')}</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Brief summary of your issue"
+            placeholderTextColor={colors.textMuted}
+            value={subject}
+            onChangeText={(v) => { setSubject(v); if (ticketError) setTicketError(''); }}
+          />
+
+          <Text style={styles.fieldLabel}>Details</Text>
+          <TextInput
+            style={[styles.input, styles.textArea]}
+            placeholder={t('describeYourConcern')}
+            placeholderTextColor={colors.textMuted}
+            multiline
+            value={description}
+            onChangeText={(v) => { setDescription(v); if (ticketError) setTicketError(''); }}
+          />
+
+          <TouchableOpacity
+            style={[styles.btn, submittingTicket && styles.btnDisabled]}
+            onPress={sendTicket}
+            disabled={submittingTicket}
+            activeOpacity={0.85}
+          >
+            {submittingTicket ? (
+              <ActivityIndicator size="small" color={colors.white} />
+            ) : (
+              <Text style={styles.btnText}>{t('submitTicket')}</Text>
+            )}
           </TouchableOpacity>
+
+          {Array.isArray(safetyData?.tickets) && safetyData.tickets.length > 0 ? (
+            <View style={styles.ticketHistory}>
+              <Text style={styles.historyTitle}>Recent Tickets</Text>
+              {safetyData.tickets.slice(0, 5).map((tk, idx) => (
+                <View key={tk.id ?? idx} style={styles.ticketRow}>
+                  <View style={{ flex: 1, marginRight: 8 }}>
+                    <Text style={styles.ticketSubject} numberOfLines={1}>{tk.subject}</Text>
+                    <Text style={styles.subLabel}>{tk.category || 'Support'}</Text>
+                  </View>
+                  <View style={styles.statusPill}>
+                    <Text style={styles.statusPillText}>{tk.status || 'OPEN'}</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          ) : null}
         </View>
 
         <View style={[styles.card, shadow]}>
@@ -212,8 +305,33 @@ const styles = StyleSheet.create({
   chipTextActive: { color: colors.white },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 },
   label: { fontSize: 13, color: colors.text },
-  btn: { backgroundColor: colors.primary, height: 42, borderRadius: radii.md, justifyContent: 'center', alignItems: 'center' },
-  btnText: { color: colors.white, fontWeight: '700' },
+  helperText: { fontSize: 12, color: colors.textSecondary, marginBottom: 12, lineHeight: 17 },
+  fieldLabel: { fontSize: 12, fontWeight: '700', color: colors.textSecondary, marginBottom: 6, marginTop: 4 },
+  input: {
+    height: 44,
+    backgroundColor: colors.background,
+    borderColor: colors.borderStrong,
+    borderWidth: 1,
+    borderRadius: radii.md,
+    paddingHorizontal: 12,
+    color: colors.text,
+    fontSize: 13,
+    marginBottom: 10,
+  },
+  textArea: { height: 90, textAlignVertical: 'top', paddingTop: 10 },
+  btn: { backgroundColor: colors.primary, height: 44, borderRadius: radii.md, justifyContent: 'center', alignItems: 'center', marginTop: 2 },
+  btnDisabled: { opacity: 0.65 },
+  btnText: { color: colors.white, fontWeight: '700', fontSize: 14 },
+  ticketSuccessBanner: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.successLight, padding: 10, borderRadius: radii.sm, marginBottom: 10 },
+  ticketSuccessText: { color: colors.success, fontSize: 12, fontWeight: '600', marginLeft: 8, flex: 1 },
+  ticketErrorBanner: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.dangerLight, padding: 10, borderRadius: radii.sm, marginBottom: 10 },
+  ticketErrorText: { color: colors.danger, fontSize: 12, fontWeight: '600', marginLeft: 8, flex: 1 },
+  ticketHistory: { marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border },
+  historyTitle: { fontSize: 12, fontWeight: '700', color: colors.textSecondary, marginBottom: 8 },
+  ticketRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
+  ticketSubject: { fontSize: 13, fontWeight: '600', color: colors.text },
+  statusPill: { backgroundColor: colors.primaryLight, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radii.pill },
+  statusPillText: { fontSize: 10, fontWeight: '700', color: colors.primary },
   msg: { color: colors.success, backgroundColor: colors.successLight, padding: 10, borderRadius: radii.sm, marginBottom: 10 },
   exportBox: { marginTop: 10, backgroundColor: colors.surfaceMuted, padding: 10, borderRadius: radii.sm, fontSize: 11, color: colors.textSecondary },
   subLabel: { fontSize: 11, color: colors.textMuted, marginTop: 2 },

@@ -10,6 +10,14 @@ export const matrimonyService = {
   saveWizard: async (payload) => (await apiService.put('/api/profile/wizard', payload)).data,
   addPhoto: async (photoUrl, primary = false) =>
     (await apiService.post('/api/profile/photos', { photoUrl, primary })).data,
+  uploadPhotoFile: async (file, primary = false) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('primary', String(Boolean(primary)));
+    return (await apiService.post('/api/profile/photos/upload', formData)).data;
+  },
+  setPrimaryPhoto: async (photoId) =>
+    (await apiService.put(`/api/profile/photos/${photoId}/primary`)).data,
   deletePhoto: async (photoId) => apiService.delete(`/api/profile/photos/${photoId}`),
 
   // Partner Preferences

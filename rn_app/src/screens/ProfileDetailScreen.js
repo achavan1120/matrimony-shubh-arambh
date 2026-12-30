@@ -14,6 +14,7 @@ import { profileService } from '../services/profile';
 import { authService } from '../services/auth';
 import { exportBiodataPdf } from '../utils/biodataPdf';
 import { colors, radii, shadow, maxContentWidth } from '../theme';
+import { resolveMediaUrl } from '../config';
 import { useI18n } from '../i18n';
 
 const TABS = ['about', 'family', 'career', 'horoscope'];
@@ -199,7 +200,7 @@ export default function ProfileDetailScreen({ route, navigation }) {
         <View style={styles.wrapper}>
           <View style={[styles.hero, shadow]}>
             {detail.photoUrl && !detail.photoLocked ? (
-              <Image source={{ uri: detail.photoUrl }} style={styles.photo} />
+              <Image source={{ uri: resolveMediaUrl(detail.photoUrl) }} style={styles.photo} />
             ) : (
               <View style={styles.photoLockedBox}>
                 <Ionicons name="lock-closed" size={38} color={colors.primary} />

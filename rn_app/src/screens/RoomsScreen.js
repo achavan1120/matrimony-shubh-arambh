@@ -15,6 +15,7 @@ import { profileService } from '../services/profile';
 import { authService } from '../services/auth';
 import { chatService } from '../services/chat';
 import { colors, radii, shadow, maxContentWidth } from '../theme';
+import { resolveMediaUrl } from '../config';
 import { useI18n } from '../i18n';
 
 function getInitials(name) {
@@ -186,7 +187,7 @@ export default function RoomsScreen({ navigation }) {
               >
                 <View style={styles.avatarWrap}>
                   {item.photoUrl ? (
-                    <Image source={{ uri: item.photoUrl }} style={styles.avatarImg} />
+                    <Image source={{ uri: resolveMediaUrl(item.photoUrl) }} style={styles.avatarImg} />
                   ) : (
                     <View style={styles.avatar}>
                       <Text style={styles.avatarText}>{getInitials(item.fullName)}</Text>

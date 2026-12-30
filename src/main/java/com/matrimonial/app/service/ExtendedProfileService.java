@@ -13,7 +13,9 @@ import com.matrimonial.app.service.strategy.ContentModerator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.time.LocalDate;
 import java.time.Period;
 import java.util.LinkedHashMap;
@@ -182,9 +184,109 @@ public class ExtendedProfileService {
         return photoRepository.save(photo);
     }
 
+    public ProfilePhoto uploadPhoto(MultipartFile file, boolean primary) throws IOException {
+        User user = getCurrentUser();
+        if (file == null || file.isEmpty()) {
+            throw new RuntimeException("Please select an image file to upload");
+        }
+        String contentType = file.getContentType();
+        if (contentType == null || !contentType.toLowerCase().startsWith("image/")) {
+            throw new RuntimeException("Only image files (JPG, PNG, WebP, GIF) are allowed");
+        }
+        if (file.getSize() > 5L * 1024 * 1024) {
+            throw new RuntimeException("Image size must be 5 MB or smaller");
+        }
+        long count = photoRepository.countByUserId(user.getId());
+        if (count >= MAX_PHOTOS) {
+            throw new RuntimeException("Maximum of " + MAX_PHOTOS + " photos allowed");
+        }
+
+        boolean makePrimary = primary || count == 0;
+        if (makePrimary) {
+            photoRepository.findByUserIdOrderByPrimaryPhotoDescSortOrderAscIdAsc(user.getId())
+                    .forEach(existing -> {
+                        if (existing.isPrimaryPhoto()) {
+                            existing.setPrimaryPhoto(false);
+                            photoRepository.save(existing);
+                        }
+                    });
+        }
+
+        ProfilePhoto photo = ProfilePhoto.builder()
+                .userId(user.getId())
+                .photoUrl("pending")
+                .photoData(file.getBytes())
+                .photoContentType(contentType)
+                .primaryPhoto(makePrimary)
+                .sortOrder((int) count)
+                .moderationStatus(ProfilePhoto.ModerationStatus.APPROVED)
+                .build();
+        photo = photoRepository.save(photo);
+
+        String url = "/api/profile/photos/" + photo.getId() + "/content";
+        photo.setPhotoUrl(url);
+        photo = photoRepository.save(photo);
+
+        if (makePrimary) {
+            profileRepository.findByUserId(user.getId()).ifPresent(p -> {
+                p.setPhotoUrl(url);
+                profileRepository.save(p);
+            });
+        }
+        return photo;
+    }
+
+    @Transactional(readOnly = true)
+    public ProfilePhoto getPhotoContent(Long photoId) {
+        return photoRepository.findById(photoId)
+                .filter(p -> p.getPhotoData() != null && p.getPhotoData().length > 0)
+                .orElseThrow(() -> new RuntimeException("Photo not found"));
+    }
+
+    public ProfilePhoto setPrimaryPhoto(Long photoId) {
+        User user = getCurrentUser();
+        List<ProfilePhoto> photos = photoRepository.findByUserIdOrderByPrimaryPhotoDescSortOrderAscIdAsc(user.getId());
+        ProfilePhoto target = photos.stream()
+                .filter(p -> p.getId().equals(photoId))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("Photo not found"));
+        for (ProfilePhoto existing : photos) {
+            boolean shouldBePrimary = existing.getId().equals(photoId);
+            if (existing.isPrimaryPhoto() != shouldBePrimary) {
+                existing.setPrimaryPhoto(shouldBePrimary);
+                photoRepository.save(existing);
+            }
+        }
+        profileRepository.findByUserId(user.getId()).ifPresent(p -> {
+            p.setPhotoUrl(target.getPhotoUrl());
+            profileRepository.save(p);
+        });
+        return target;
+    }
+
     public void deletePhoto(Long photoId) {
         User user = getCurrentUser();
+        List<ProfilePhoto> before = photoRepository.findByUserIdOrderByPrimaryPhotoDescSortOrderAscIdAsc(user.getId());
+        boolean deletedWasPrimary = before.stream()
+                .anyMatch(p -> p.getId().equals(photoId) && p.isPrimaryPhoto());
         photoRepository.deleteByUserIdAndId(user.getId(), photoId);
+        if (deletedWasPrimary) {
+            List<ProfilePhoto> remaining = photoRepository.findByUserIdOrderByPrimaryPhotoDescSortOrderAscIdAsc(user.getId());
+            if (!remaining.isEmpty()) {
+                ProfilePhoto next = remaining.get(0);
+                next.setPrimaryPhoto(true);
+                photoRepository.save(next);
+                profileRepository.findByUserId(user.getId()).ifPresent(p -> {
+                    p.setPhotoUrl(next.getPhotoUrl());
+                    profileRepository.save(p);
+                });
+            } else {
+                profileRepository.findByUserId(user.getId()).ifPresent(p -> {
+                    p.setPhotoUrl(null);
+                    profileRepository.save(p);
+                });
+            }
+        }
     }
 
     public PartnerPreference getPartnerPreferences() {

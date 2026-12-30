@@ -12,3 +12,13 @@ export const WS_URL = (
 
 // Feature flag: hide OTP UI until a live SMS/Email provider is wired
 export const OTP_ENABLED = process.env.EXPO_PUBLIC_OTP_ENABLED === 'true';
+
+/**
+ * Resolves relative backend media paths (e.g. /api/profile/photos/1/content) against API_BASE_URL.
+ */
+export function resolveMediaUrl(url) {
+  if (!url) return null;
+  if (/^https?:\/\//i.test(url) || /^data:/i.test(url)) return url;
+  if (url.startsWith('/')) return `${API_BASE_URL}${url}`;
+  return url;
+}
