@@ -86,12 +86,26 @@ public class ChatJdbcRepository implements ChatPersistencePort {
 
     /**
      * Single-query contact discovery list (avoids N+1 queries) compatible with H2, MySQL 8, and PostgreSQL.
+     * Scopes message aggregations to the current user's rooms via CTE instead of scanning the entire messages table.
      */
     public List<ContactResponse> findContactsForUser(Long currentUserId, boolean onlyAcceptedConnections) {
-        String currentGender = jdbcTemplate.queryForObject(
+        List<String> genders = jdbcTemplate.query(
                 "SELECT gender FROM user_profiles WHERE user_id = ?",
                 (rs, rowNum) -> rs.getString("gender"),
                 currentUserId);
+        if (genders.isEmpty() || genders.get(0) == null || genders.get(0).isBlank()) {
+            return List.of();
+        }
+        String normalizedCurrentGender = genders.get(0).trim().toLowerCase();
+        String targetGender = switch (normalizedCurrentGender) {
+            case "male" -> "female";
+            case "female" -> "male";
+            default -> null;
+        };
+        String genderPredicate = targetGender != null
+                ? " AND LOWER(TRIM(up.gender)) = :targetGender "
+                : " AND LOWER(TRIM(up.gender)) <> :currentGender ";
+
         String sql = """
                 SELECT
                     u.id AS user_id,
@@ -116,6 +130,10 @@ public class ChatJdbcRepository implements ChatPersistencePort {
                 LEFT JOIN (
                     SELECT chat_room_id, MAX(id) AS last_msg_id
                     FROM messages
+                    WHERE chat_room_id IN (
+                        SELECT id FROM chat_rooms
+                        WHERE participant1id = :uid OR participant2id = :uid
+                    )
                     GROUP BY chat_room_id
                 ) lm ON lm.chat_room_id = cr.id
                 LEFT JOIN messages m ON m.id = lm.last_msg_id
@@ -123,6 +141,10 @@ public class ChatJdbcRepository implements ChatPersistencePort {
                     SELECT chat_room_id, COUNT(*) AS unread_cnt
                     FROM messages
                     WHERE sender_id <> :uid AND status <> 'READ'
+                      AND chat_room_id IN (
+                          SELECT id FROM chat_rooms
+                          WHERE participant1id = :uid OR participant2id = :uid
+                      )
                     GROUP BY chat_room_id
                 ) uc ON uc.chat_room_id = cr.id
                 LEFT JOIN connection_requests req
@@ -134,8 +156,8 @@ public class ChatJdbcRepository implements ChatPersistencePort {
                 WHERE u.id <> :uid
                   AND u.enabled = TRUE
                   AND up.gender IS NOT NULL
-                  AND up.gender <> :currentGender
                 """
+                + genderPredicate
                 + (onlyAcceptedConnections ? " AND req.status = 'ACCEPTED' " : "")
                 + """
                 ORDER BY
@@ -145,7 +167,10 @@ public class ChatJdbcRepository implements ChatPersistencePort {
                 """;
 
         MapSqlParameterSource params = new MapSqlParameterSource("uid", currentUserId);
-        params.addValue("currentGender", currentGender);
+        params.addValue("currentGender", normalizedCurrentGender);
+        if (targetGender != null) {
+            params.addValue("targetGender", targetGender);
+        }
         return namedJdbc.query(sql, params, CONTACT_MAPPER);
     }
 

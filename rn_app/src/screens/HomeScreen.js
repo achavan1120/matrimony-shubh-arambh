@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -17,7 +17,7 @@ import { OfflineBanner, AccountStateCard } from '../components/StateViews';
 import { colors, radii, shadow, maxContentWidth } from '../theme';
 import { useI18n } from '../i18n';
 
-function MatchCard({ item, onOpen, onShortlist, onInterest, onSkip }) {
+const MatchCard = React.memo(function MatchCard({ item, onOpen, onShortlist, onInterest, onSkip }) {
   const { t } = useI18n();
   return (
     <TouchableOpacity style={[styles.matchCard, shadow]} onPress={() => onOpen(item)} activeOpacity={0.85}>
@@ -80,7 +80,9 @@ function MatchCard({ item, onOpen, onShortlist, onInterest, onSkip }) {
       </View>
     </TouchableOpacity>
   );
-}
+});
+
+const FEED_STALE_MS = 30_000;
 
 function HomeScreen({ navigation }) {
   const { t } = useI18n();
@@ -88,6 +90,7 @@ function HomeScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const lastLoadedAtRef = useRef(0);
 
   const loadFeed = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -95,21 +98,26 @@ function HomeScreen({ navigation }) {
     try {
       const data = await matrimonyService.getHomeFeed();
       setFeed(data);
+      lastLoadedAtRef.current = Date.now();
     } catch (e) {
       setError(e.response?.data?.message || e.message || t('failedToLoadRecommendations'));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
-    loadFeed();
-    const unsub = navigation?.addListener?.('focus', () => loadFeed(false));
+    loadFeed(false);
+    const unsub = navigation?.addListener?.('focus', () => {
+      if (Date.now() - lastLoadedAtRef.current > FEED_STALE_MS) {
+        loadFeed(false);
+      }
+    });
     return unsub;
   }, [navigation, loadFeed]);
 
-  const patchCard = (userId, updater) => {
+  const patchCard = useCallback((userId, updater) => {
     setFeed((prev) => {
       if (!prev) return prev;
       const updateList = (list) =>
@@ -122,36 +130,36 @@ function HomeScreen({ navigation }) {
         mutualPreferences: updateList(prev.mutualPreferences),
       };
     });
-  };
+  }, []);
 
-  const handleShortlist = async (item) => {
+  const handleShortlist = useCallback(async (item) => {
     try {
       const res = await matrimonyService.toggleShortlist(item.userId);
       patchCard(item.userId, (c) => ({ ...c, shortlisted: res.shortlisted }));
     } catch (e) {
       setError(e.response?.data?.message || e.message);
     }
-  };
+  }, [patchCard]);
 
-  const handleInterest = async (item) => {
+  const handleInterest = useCallback(async (item) => {
     try {
       const res = await profileService.sendConnectionRequest(item.userId);
       patchCard(item.userId, (c) => ({ ...c, connectionStatus: res.status || 'PENDING' }));
     } catch (e) {
       setError(e.response?.data?.message || e.message);
     }
-  };
+  }, [patchCard]);
 
-  const handleSkip = async (item) => {
+  const handleSkip = useCallback(async (item) => {
     try {
       await matrimonyService.hideProfile(item.userId);
       patchCard(item.userId, () => null);
     } catch (e) {
       setError(e.response?.data?.message || e.message);
     }
-  };
+  }, [patchCard]);
 
-  const openDetail = (item) => navigation.navigate('ProfileDetail', { userId: item.userId });
+  const openDetail = useCallback((item) => navigation.navigate('ProfileDetail', { userId: item.userId }), [navigation]);
 
   if (loading) {
     return (
@@ -233,6 +241,8 @@ function HomeScreen({ navigation }) {
               <FlatList
                 horizontal
                 showsHorizontalScrollIndicator={false}
+                initialNumToRender={4}
+                windowSize={5}
                 data={section.data}
                 keyExtractor={(item) => `${section.key}-${item.userId}`}
                 renderItem={({ item }) => (
