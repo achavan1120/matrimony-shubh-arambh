@@ -240,7 +240,7 @@ export default function App() {
                   name="Chat"
                   component={ChatScreen}
                   options={({ route }) => ({
-                    title: route.params?.otherName || (route.params?.roomId ? `Chat Room #${route.params.roomId}` : 'Chat'),
+                    title: route.params?.otherName || 'Chat',
                   })}
                 />
                 <Stack.Screen name="ProfileWizard" component={ProfileWizardScreen} options={{ title: 'Profile Wizard' }} />

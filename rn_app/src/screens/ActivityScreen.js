@@ -182,7 +182,7 @@ function ActivityScreen({ navigation }) {
                 {tab === 'photoRequests' ? (
                   <View>
                     <Text style={styles.meta}>
-                      Requester #{item.requesterId} • {t('status')}: {item.status}
+                      {t('status')}: {item.status}
                     </Text>
                     {item.status === 'PENDING' ? (
                       <View style={styles.btnRow}>

@@ -218,7 +218,7 @@ export default function RoomsScreen({ navigation }) {
                         ? t('blockedConversation')
                         : item.lastMessage
                         ? item.lastMessage
-                        : `Member #${item.userId}  •  ${t('tapToSayHello')}`}
+                        : t('tapToSayHello')}
                     </Text>
                     {hasUnread ? (
                       <View style={styles.unreadBadge}>

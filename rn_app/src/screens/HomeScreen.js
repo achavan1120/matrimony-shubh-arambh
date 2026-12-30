@@ -166,8 +166,6 @@ function HomeScreen({ navigation }) {
   const sections = [
     { key: 'dailyTopPicks', title: t('dailyTopPicks'), data: feed?.dailyTopPicks || [], icon: 'star' },
     { key: 'newJoinsThisWeek', title: t('newJoinsThisWeek'), data: feed?.newJoinsThisWeek || [], icon: 'person-add' },
-    { key: 'matchesNearYou', title: t('matchesNearYou'), data: feed?.matchesNearYou || [], icon: 'location' },
-    { key: 'mutualPreferences', title: t('mutualPreferences'), data: feed?.mutualPreferences || [], icon: 'heart' },
   ];
 
   return (
@@ -204,14 +202,6 @@ function HomeScreen({ navigation }) {
             </View>
             <Text style={styles.summaryValue}>{summary.idVerified ? t('verified') : t('verifyNow')}</Text>
             <Text style={styles.summaryLabel}>{t('trustShield')}</Text>
-          </TouchableOpacity>
-          <View style={styles.summaryDivider} />
-          <TouchableOpacity style={styles.summaryItem} onPress={() => navigation.navigate('MembershipPlans')}>
-            <View style={[styles.summaryIcon, { backgroundColor: colors.accentLight }]}>
-              <Ionicons name="diamond" size={16} color={colors.accent} />
-            </View>
-            <Text style={[styles.summaryValue, { color: colors.accent }]}>{summary.subscriptionTier || t('free')}</Text>
-            <Text style={styles.summaryLabel}>{t('membership')}</Text>
           </TouchableOpacity>
         </View>
 

@@ -200,9 +200,6 @@ export default function ProfileScreen({ navigation }) {
                   <View style={styles.roleBadge}>
                     <Text style={styles.roleText}>{profile.role || 'MEMBER'}</Text>
                   </View>
-                  <View style={styles.idBadge}>
-                    <Text style={styles.idText}>ID #{profile.userId}</Text>
-                  </View>
                 </View>
               </View>
             </View>
@@ -357,7 +354,7 @@ export default function ProfileScreen({ navigation }) {
             {profile ? (
               <TouchableOpacity
                 style={styles.infoRow}
-                onPress={() => navigation.navigate('ProfileDetail', { userId: profile.userId })}
+                onPress={() => navigation.navigate('ProfileDetail', { userId: profile.userId, isSelf: true })}
               >
                 <View style={styles.infoRowLeft}>
                   <Ionicons name="eye-outline" size={16} color={colors.primary} style={{ marginRight: 8 }} />
@@ -371,8 +368,6 @@ export default function ProfileScreen({ navigation }) {
             {[
               ['ProfileWizard', 'Profile Wizard & Photos', 'images-outline'],
               ['PartnerPreferences', 'Partner Preferences', 'heart-outline'],
-              ['CoManager', 'Family Co-Manager', 'people-outline'],
-              ['MembershipPlans', 'Membership Plans', 'diamond-outline'],
               ['Settings', 'Privacy & Settings', 'settings-outline'],
               ['DeactivateAccount', 'Deactivate / Found Match', 'power-outline'],
             ].map(([route, label, icon]) => (

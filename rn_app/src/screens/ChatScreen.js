@@ -220,7 +220,7 @@ function ChatScreen({ route }) {
     );
   }
 
-  const initials = otherName ? otherName[0].toUpperCase() : `U${otherUserId}`;
+  const initials = otherName ? otherName[0].toUpperCase() : '?';
 
   return (
     <KeyboardAvoidingView
@@ -237,7 +237,7 @@ function ChatScreen({ route }) {
               {otherOnline ? <View style={styles.headerOnlineDot} /> : null}
             </View>
             <View>
-              <Text style={styles.headerName} numberOfLines={1}>{otherName || `Member #${otherUserId}`}</Text>
+              <Text style={styles.headerName} numberOfLines={1}>{otherName || 'Member'}</Text>
               <Text style={[styles.headerStatus, otherOnline && { color: colors.success }]}>
                 {otherOnline ? t('online') : t('offline')}
               </Text>

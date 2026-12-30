@@ -11,6 +11,8 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { matrimonyService } from '../services/matrimony';
 import { profileService } from '../services/profile';
+import { authService } from '../services/auth';
+import { exportBiodataPdf } from '../utils/biodataPdf';
 import { colors, radii, shadow, maxContentWidth } from '../theme';
 import { useI18n } from '../i18n';
 
@@ -25,13 +27,17 @@ export default function ProfileDetailScreen({ route, navigation }) {
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [showRevealConfirm, setShowRevealConfirm] = useState(false);
-  const [biodataPreview, setBiodataPreview] = useState('');
+  const [currentUserId, setCurrentUserId] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await matrimonyService.getProfileDetail(userId);
+      const [data, myId] = await Promise.all([
+        matrimonyService.getProfileDetail(userId),
+        authService.getCurrentUserId(),
+      ]);
       setDetail(data);
+      setCurrentUserId(myId);
     } catch (e) {
       setError(e.response?.data?.message || e.message || t('failedToLoadProfile'));
     } finally {
@@ -39,11 +45,17 @@ export default function ProfileDetailScreen({ route, navigation }) {
     }
   }, [userId]);
 
+  const isSelf =
+    route.params?.isSelf === true ||
+    (currentUserId != null &&
+      String(currentUserId) === String(detail?.userId ?? userId));
+
   useEffect(() => {
     load();
   }, [load]);
 
   const sendInterest = async () => {
+    if (isSelf) return;
     try {
       await profileService.sendConnectionRequest(userId);
       setStatus(t('interestSent'));
@@ -53,6 +65,7 @@ export default function ProfileDetailScreen({ route, navigation }) {
   };
 
   const openChat = async () => {
+    if (isSelf) return;
     try {
       const room = await profileService.createRoom(userId);
       navigation.navigate('Chat', {
@@ -67,6 +80,7 @@ export default function ProfileDetailScreen({ route, navigation }) {
   };
 
   const requestPhoto = async () => {
+    if (isSelf) return;
     try {
       await matrimonyService.requestPhotoAccess(userId);
       setStatus(t('photoAccessRequestSent'));
@@ -76,6 +90,7 @@ export default function ProfileDetailScreen({ route, navigation }) {
   };
 
   const toggleShortlist = async () => {
+    if (isSelf) return;
     try {
       const res = await matrimonyService.toggleShortlist(userId);
       setDetail((prev) => ({ ...prev, shortlisted: res.shortlisted }));
@@ -86,16 +101,19 @@ export default function ProfileDetailScreen({ route, navigation }) {
   };
 
   const hideUser = async () => {
+    if (isSelf) return;
     await matrimonyService.hideProfile(userId);
     navigation.goBack();
   };
 
   const blockUser = async () => {
+    if (isSelf) return;
     await profileService.blockUser(userId);
       setStatus(t('userBlocked'));
   };
 
   const confirmRevealContact = async () => {
+    if (isSelf) return;
     setShowRevealConfirm(false);
     setError('');
     try {
@@ -108,10 +126,15 @@ export default function ProfileDetailScreen({ route, navigation }) {
   };
 
   const handleExportBiodata = async () => {
+    setError('');
     try {
-      const res = await matrimonyService.generateBiodata(userId, true);
-      setBiodataPreview(res.biodataText);
-      setStatus(t('biodataReady', { file: res.fileName }));
+      const res = await matrimonyService.generateBiodata(userId, !isSelf);
+      const exportResult = await exportBiodataPdf(detail, res);
+      setStatus(
+        exportResult.downloaded
+          ? `Biodata PDF downloaded: ${exportResult.fileName}`
+          : t('biodataReady', { file: exportResult.fileName })
+      );
     } catch (e) {
       setError(e.response?.data?.message || e.message);
     }
@@ -181,7 +204,7 @@ export default function ProfileDetailScreen({ route, navigation }) {
               <View style={styles.photoLockedBox}>
                 <Ionicons name="lock-closed" size={38} color={colors.primary} />
                 <Text style={styles.lockLabel}>{t('photosArePrivate')}</Text>
-                {detail.photoLocked ? (
+                {detail.photoLocked && !isSelf ? (
                   <TouchableOpacity style={styles.reqPhotoBtn} onPress={requestPhoto}>
                     <Text style={styles.reqPhotoText}>{t('requestPhoto')}</Text>
                   </TouchableOpacity>
@@ -247,27 +270,28 @@ export default function ProfileDetailScreen({ route, navigation }) {
           <View style={[styles.card, shadow]}>
             <Text style={styles.cardTitle}>{t('moreActions')}</Text>
             <View style={styles.menuRow}>
-              <TouchableOpacity style={styles.menuChip} onPress={toggleShortlist}>
-                <Text style={styles.menuText}>{detail.shortlisted ? t('shortlisted') : t('shortlist')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.menuChip} onPress={hideUser}>
-                <Text style={styles.menuText}>{t('hideProfile')}</Text>
-              </TouchableOpacity>
+              {!isSelf ? (
+                <>
+                  <TouchableOpacity style={styles.menuChip} onPress={toggleShortlist}>
+                    <Text style={styles.menuText}>{detail.shortlisted ? t('shortlisted') : t('shortlist')}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={styles.menuChip} onPress={hideUser}>
+                    <Text style={styles.menuText}>{t('hideProfile')}</Text>
+                  </TouchableOpacity>
+                </>
+              ) : null}
               <TouchableOpacity style={styles.menuChip} onPress={handleExportBiodata}>
                 <Text style={styles.menuText}>{t('exportBiodataPdf')}</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.menuChipDanger} onPress={blockUser}>
-                <Text style={styles.menuTextDanger}>{t('blockUser')}</Text>
-              </TouchableOpacity>
+              {!isSelf ? (
+                <TouchableOpacity style={styles.menuChipDanger} onPress={blockUser}>
+                  <Text style={styles.menuTextDanger}>{t('blockUser')}</Text>
+                </TouchableOpacity>
+              ) : null}
             </View>
-            {biodataPreview ? (
-              <Text style={{ marginTop: 10, fontSize: 11, color: colors.textSecondary, backgroundColor: colors.surfaceMuted, padding: 10, borderRadius: radii.sm }}>
-                {biodataPreview}
-              </Text>
-            ) : null}
           </View>
 
-          {showRevealConfirm ? (
+          {showRevealConfirm && !isSelf ? (
             <View style={[styles.card, shadow, { borderColor: colors.accent }]}>
               <Text style={styles.cardTitle}>{t('confirmContactReveal')}</Text>
               <Text style={{ fontSize: 13, color: colors.textSecondary, marginBottom: 10 }}>
@@ -286,24 +310,26 @@ export default function ProfileDetailScreen({ route, navigation }) {
         </View>
       </ScrollView>
 
-      <View style={styles.stickyBar}>
-        <TouchableOpacity style={styles.barBtnPrimary} onPress={sendInterest}>
-          <Text style={styles.barBtnText}>{t('sendInterest')}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.barBtnSecondary} onPress={openChat}>
-          <Text style={styles.barBtnTextSec}>{t('chat')}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.barBtnSecondary}
-          onPress={() =>
-            detail.contactLocked
-              ? setShowRevealConfirm(true)
-              : setStatus(`Contact: ${detail.phone || t('notShared')}`)
-          }
-        >
-          <Text style={styles.barBtnTextSec}>{detail.contactLocked ? t('unlockContact') : t('viewContact')}</Text>
-        </TouchableOpacity>
-      </View>
+      {!isSelf ? (
+        <View style={styles.stickyBar}>
+          <TouchableOpacity style={styles.barBtnPrimary} onPress={sendInterest}>
+            <Text style={styles.barBtnText}>{t('sendInterest')}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.barBtnSecondary} onPress={openChat}>
+            <Text style={styles.barBtnTextSec}>{t('chat')}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.barBtnSecondary}
+            onPress={() =>
+              detail.contactLocked
+                ? setShowRevealConfirm(true)
+                : setStatus(`Contact: ${detail.phone || t('notShared')}`)
+            }
+          >
+            <Text style={styles.barBtnTextSec}>{detail.contactLocked ? t('unlockContact') : t('viewContact')}</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
     </View>
   );
 }

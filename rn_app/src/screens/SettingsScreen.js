@@ -127,66 +127,6 @@ export default function SettingsScreen() {
         </View>
 
         <View style={[styles.card, shadow]}>
-          <Text style={styles.title}>{t('notificationPreferences')}</Text>
-          {[
-            ['pushEnabled', t('pushNotifications')],
-            ['smsEnabled', t('smsAlerts')],
-            ['whatsappEnabled', t('whatsappUpdates')],
-            ['emailEnabled', t('emailNotifications')],
-            ['notifyInterests', t('newInterests')],
-            ['notifyMessages', t('newMessages')],
-            ['notifyVisitors', t('profileVisitors')],
-            ['notifyMatches', t('dailyMatches')],
-          ].map(([k, label]) => (
-            <View key={k} style={styles.row}>
-              <Text style={styles.label}>{label}</Text>
-              <Switch value={Boolean(notif[k])} onValueChange={(v) => updateNotif(k, v)} />
-            </View>
-          ))}
-        </View>
-
-        <View style={[styles.card, shadow]}>
-          <Text style={styles.title}>{t('ddpaActConsentManagement')}</Text>
-          {[
-            ['SENSITIVE_RELIGION_CASTE', t('religionCommunityData')],
-            ['HOROSCOPE_DATA', t('horoscopeAstrologyData')],
-            ['KYC_ID_PROCESSING', t('kycIdentityVerification')],
-          ].map(([purpose, label]) => (
-            <View key={purpose} style={styles.row}>
-              <Text style={styles.label}>{label}</Text>
-              <Switch value={Boolean(consents[purpose])} onValueChange={(v) => toggleConsent(purpose, v)} />
-            </View>
-          ))}
-        </View>
-
-        <View style={[styles.card, shadow]}>
-          <Text style={styles.title}>{t('trustAndVerificationCenter')}</Text>
-          <TextInput style={styles.input} placeholder={t('documentRefWorkEmail')} value={refInput} onChangeText={setRefInput} />
-          {[
-            { type: 'GOVT_ID', docType: t('aadhaarPassport'), label: t('identityVerification'), ok: verifyData?.idVerified },
-            { type: 'SELFIE', docType: t('selfieLivenessVerification'), label: t('selfieLivenessVerification'), ok: verifyData?.selfieVerified },
-            { type: 'EMPLOYMENT', docType: t('educationCareerVerification'), label: t('educationCareerVerification'), ok: verifyData?.careerVerified },
-          ].map((item) => (
-            <View key={item.type} style={[styles.row, { alignItems: 'center' }]}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.label}>{item.label}</Text>
-                <Text style={styles.subLabel}>{item.docType}</Text>
-              </View>
-              {item.ok ? (
-                <View style={styles.verifiedBadge}>
-                  <Ionicons name="shield-checkmark" size={14} color={colors.success} />
-                  <Text style={styles.verifiedText}>{t('verified')}</Text>
-                </View>
-              ) : (
-                <TouchableOpacity style={styles.smallBtn} onPress={() => submitVerification(item.type, item.docType)}>
-                  <Text style={styles.smallBtnText}>{t('verify')}</Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          ))}
-        </View>
-
-        <View style={[styles.card, shadow]}>
           <Text style={styles.title}>{t('redFlagSafetyGuidelines')}</Text>
           {(safetyData?.guidelines || []).map((g) => (
             <Text key={g} style={styles.item}>• {g}</Text>
@@ -199,7 +139,7 @@ export default function SettingsScreen() {
             const uid = b.user_id ?? b.USER_ID;
             return (
               <View key={uid} style={styles.row}>
-                <Text style={styles.item}>{b.full_name ?? b.FULL_NAME ?? `Member #${uid}`}</Text>
+                <Text style={styles.item}>{b.full_name ?? b.FULL_NAME ?? 'Member'}</Text>
                 <TouchableOpacity style={styles.smallBtn} onPress={() => unblock(uid)}>
                   <Text style={styles.smallBtnText}>{t('unblock')}</Text>
                 </TouchableOpacity>
