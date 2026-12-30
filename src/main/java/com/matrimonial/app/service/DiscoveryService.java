@@ -1,6 +1,7 @@
 package com.matrimonial.app.service;
 
 import com.matrimonial.app.domain.port.in.DiscoveryUseCase;
+import com.matrimonial.app.domain.port.out.ConnectionPersistencePort;
 import com.matrimonial.app.domain.port.out.DiscoveryQueryPort;
 import com.matrimonial.app.domain.port.out.PresencePort;
 import com.matrimonial.app.entity.*;
@@ -33,6 +34,7 @@ public class DiscoveryService implements DiscoveryUseCase {
     private final PhotoAccessRequestRepository photoAccessRequestRepository;
     private final DiscoveryJdbcRepository discoveryJdbc;
     private final DiscoveryQueryPort activityJdbc;
+    private final ConnectionPersistencePort connectionRepository;
     private final MatchScoringStrategy matchScoring;
     private final PresencePort presenceService;
     private final ExtendedProfileService extendedProfileService;
@@ -173,6 +175,12 @@ public class DiscoveryService implements DiscoveryUseCase {
         detail.put("careerVerified", target.isCareerVerified());
         detail.put("online", presenceService.isOnline(target.getEmail()));
         detail.put("shortlisted", shortlisted);
+        String connectionStatus = viewer.getId().equals(targetUserId)
+                ? null
+                : connectionRepository.findBetween(viewer.getId(), targetUserId)
+                    .map(r -> r.getStatus() != null ? r.getStatus().name() : null)
+                    .orElse(null);
+        detail.put("connectionStatus", connectionStatus);
         detail.put("matchScore", scoreResult.scorePercent());
         detail.put("compatibilityBreakdown", scoreResult.breakdown());
         return detail;

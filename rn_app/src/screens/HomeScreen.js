@@ -74,7 +74,7 @@ const MatchCard = React.memo(function MatchCard({ item, onOpen, onShortlist, onI
               {item.connectionStatus === 'ACCEPTED'
                 ? t('matched')
                 : item.connectionStatus === 'PENDING'
-                ? t('sent')
+                ? 'Pending'
                 : t('sendInterest')}
             </Text>
           </TouchableOpacity>

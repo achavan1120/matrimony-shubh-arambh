@@ -31,6 +31,7 @@ export default function ProfileDetailScreen({ route, navigation }) {
   const [error, setError] = useState('');
   const [showRevealConfirm, setShowRevealConfirm] = useState(false);
   const [currentUserId, setCurrentUserId] = useState(null);
+  const [activePhotoUrl, setActivePhotoUrl] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -40,6 +41,7 @@ export default function ProfileDetailScreen({ route, navigation }) {
         authService.getCurrentUserId(),
       ]);
       setDetail(data);
+      setActivePhotoUrl(data?.photoUrl || data?.photos?.[0]?.photoUrl || null);
       setCurrentUserId(myId);
     } catch (e) {
       setError(e.response?.data?.message || e.message || t('failedToLoadProfile'));
@@ -58,9 +60,10 @@ export default function ProfileDetailScreen({ route, navigation }) {
   }, [load]);
 
   const sendInterest = async () => {
-    if (isSelf) return;
+    if (isSelf || detail?.connectionStatus === 'PENDING' || detail?.connectionStatus === 'ACCEPTED') return;
     try {
-      await profileService.sendConnectionRequest(userId);
+      const res = await profileService.sendConnectionRequest(userId);
+      setDetail((prev) => (prev ? { ...prev, connectionStatus: res?.status || 'PENDING' } : prev));
       setStatus(t('interestSent'));
       showSuccess(t('interestSent'));
     } catch (e) {
@@ -229,8 +232,8 @@ export default function ProfileDetailScreen({ route, navigation }) {
       >
         <View style={styles.wrapper}>
           <View style={[styles.hero, shadow]}>
-            {detail.photoUrl && !detail.photoLocked ? (
-              <Image source={{ uri: resolveMediaUrl(detail.photoUrl) }} style={styles.photo} />
+            {(activePhotoUrl || detail.photoUrl) && !detail.photoLocked ? (
+              <Image source={{ uri: resolveMediaUrl(activePhotoUrl || detail.photoUrl) }} style={styles.photo} />
             ) : (
               <View style={styles.photoLockedBox}>
                 <Ionicons name="lock-closed" size={38} color={colors.primary} />
@@ -242,6 +245,30 @@ export default function ProfileDetailScreen({ route, navigation }) {
                 ) : null}
               </View>
             )}
+            {!detail.photoLocked && Array.isArray(detail.photos) && detail.photos.length > 1 ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.galleryStrip}
+              >
+                {detail.photos.map((photo) => {
+                  const selected = (activePhotoUrl || detail.photoUrl) === photo.photoUrl;
+                  return (
+                    <TouchableOpacity
+                      key={photo.id ?? photo.photoUrl}
+                      onPress={() => setActivePhotoUrl(photo.photoUrl)}
+                      style={[styles.galleryThumbWrap, selected && styles.galleryThumbSelected]}
+                      activeOpacity={0.85}
+                    >
+                      <Image source={{ uri: resolveMediaUrl(photo.photoUrl) }} style={styles.galleryThumb} />
+                      {photo.primaryPhoto ? (
+                        <View style={styles.galleryPrimaryDot} />
+                      ) : null}
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            ) : null}
             <View style={styles.heroMeta}>
               <Text style={styles.name}>{detail.displayName}</Text>
               <Text style={styles.sub}>
@@ -343,8 +370,22 @@ export default function ProfileDetailScreen({ route, navigation }) {
 
       {!isSelf ? (
         <View style={styles.stickyBar}>
-          <TouchableOpacity style={styles.barBtnPrimary} onPress={sendInterest}>
-            <Text style={styles.barBtnText}>{t('sendInterest')}</Text>
+          <TouchableOpacity
+            style={[
+              styles.barBtnPrimary,
+              detail.connectionStatus === 'PENDING' && styles.barBtnPending,
+              detail.connectionStatus === 'ACCEPTED' && styles.barBtnAccepted,
+            ]}
+            onPress={sendInterest}
+            disabled={detail.connectionStatus === 'PENDING' || detail.connectionStatus === 'ACCEPTED'}
+          >
+            <Text style={styles.barBtnText}>
+              {detail.connectionStatus === 'ACCEPTED'
+                ? t('matched')
+                : detail.connectionStatus === 'PENDING'
+                ? 'Pending'
+                : t('sendInterest')}
+            </Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.barBtnSecondary} onPress={openChat}>
             <Text style={styles.barBtnTextSec}>{t('chat')}</Text>
@@ -381,6 +422,11 @@ const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   hero: { backgroundColor: colors.surface, borderRadius: radii.lg, overflow: 'hidden', borderWidth: 1, borderColor: colors.border, marginBottom: 12 },
   photo: { width: '100%', height: 240 },
+  galleryStrip: { paddingHorizontal: 12, paddingTop: 10, paddingBottom: 2 },
+  galleryThumbWrap: { width: 58, height: 58, borderRadius: radii.sm, overflow: 'hidden', marginRight: 8, borderWidth: 2, borderColor: 'transparent', position: 'relative' },
+  galleryThumbSelected: { borderColor: colors.primary },
+  galleryThumb: { width: '100%', height: '100%' },
+  galleryPrimaryDot: { position: 'absolute', bottom: 3, right: 3, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.primary, borderWidth: 1.5, borderColor: colors.white },
   photoLockedBox: { height: 200, backgroundColor: colors.primaryLight, justifyContent: 'center', alignItems: 'center' },
   lockLabel: { color: colors.primary, fontWeight: '700', marginTop: 8 },
   reqPhotoBtn: { marginTop: 10, backgroundColor: colors.primary, paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.pill },
@@ -412,6 +458,8 @@ const styles = StyleSheet.create({
   menuTextDanger: { color: colors.danger, fontSize: 12, fontWeight: '700' },
   stickyBar: { flexDirection: 'row', padding: 12, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border },
   barBtnPrimary: { flex: 1, backgroundColor: colors.primary, height: 44, borderRadius: radii.md, justifyContent: 'center', alignItems: 'center', marginRight: 8 },
+  barBtnPending: { backgroundColor: colors.textMuted },
+  barBtnAccepted: { backgroundColor: colors.success },
   barBtnSecondary: { flex: 1, borderWidth: 1, borderColor: colors.primary, height: 44, borderRadius: radii.md, justifyContent: 'center', alignItems: 'center', marginRight: 8 },
   barBtnText: { color: colors.white, fontWeight: '700', fontSize: 13 },
   barBtnTextSec: { color: colors.primary, fontWeight: '700', fontSize: 13 },

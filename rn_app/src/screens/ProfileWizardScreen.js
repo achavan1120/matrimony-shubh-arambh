@@ -47,7 +47,8 @@ export default function ProfileWizardScreen({ navigation }) {
   const [form, setForm] = useState({});
   const [photoInput, setPhotoInput] = useState('');
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
-  const fileInputRef = useRef(null);
+  const primaryFileInputRef = useRef(null);
+  const galleryFileInputRef = useRef(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
@@ -100,27 +101,52 @@ export default function ProfileWizardScreen({ navigation }) {
     }
   };
 
-  const handleFileSelected = async (event) => {
-    const file = event?.target?.files?.[0];
+  const handleFileSelected = async (event, asPrimary = false) => {
+    const files = Array.from(event?.target?.files || []);
     if (event?.target) event.target.value = '';
-    if (!file) return;
-    if (!file.type?.startsWith('image/')) {
-      setErr('Please choose a valid image file (JPG, PNG, WebP, or GIF).');
+    if (files.length === 0) return;
+
+    const currentCount = (form.photos || []).length;
+    const remainingSlots = Math.max(0, 8 - currentCount);
+    const toUpload = asPrimary ? files.slice(0, 1) : files.slice(0, remainingSlots);
+    if (toUpload.length === 0) {
+      const limitMsg = 'Maximum of 8 photos reached. Remove a photo to upload more.';
+      setErr(limitMsg);
+      showError(limitMsg);
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setErr('Image must be 5 MB or smaller.');
-      return;
+
+    for (const file of toUpload) {
+      if (!file.type?.startsWith('image/')) {
+        const typeMsg = 'Please choose valid image files (JPG, PNG, WebP, or GIF).';
+        setErr(typeMsg);
+        showError(typeMsg);
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        const sizeMsg = 'Each image must be 5 MB or smaller.';
+        setErr(sizeMsg);
+        showError(sizeMsg);
+        return;
+      }
     }
+
     setUploadingPhoto(true);
     setErr('');
     setMsg('');
     try {
-      await matrimonyService.uploadPhotoFile(file, true);
+      for (const file of toUpload) {
+        await matrimonyService.uploadPhotoFile(file, asPrimary);
+      }
       const updated = await matrimonyService.getExtendedProfile();
       setForm(updated);
-      setMsg('Photo uploaded and set as your primary profile photo!');
-      showSuccess('Photo uploaded and set as your primary profile photo!');
+      const okMsg = asPrimary
+        ? 'Profile photo updated!'
+        : toUpload.length === 1
+          ? 'Photo added to your gallery!'
+          : toUpload.length + ' photos added to your gallery!';
+      setMsg(okMsg);
+      showSuccess(okMsg);
     } catch (e) {
       const errMsg = e.response?.data?.message || e.message || 'Failed to upload photo.';
       setErr(errMsg);
@@ -162,11 +188,12 @@ export default function ProfileWizardScreen({ navigation }) {
     }
   };
 
-  const openFilePicker = () => {
-    if (Platform.OS === 'web' && fileInputRef.current) {
-      fileInputRef.current.click();
+  const openFilePicker = (asPrimary) => {
+    if (Platform.OS === 'web') {
+      const ref = asPrimary ? primaryFileInputRef : galleryFileInputRef;
+      if (ref.current) ref.current.click();
     } else {
-      setErr('Direct file upload is currently supported on web. Please paste a photo URL below.');
+      showError('Direct file upload is currently supported on web. Please paste a photo URL below.');
     }
   };
 
@@ -256,50 +283,82 @@ export default function ProfileWizardScreen({ navigation }) {
 
           {step === 5 ? (
             <>
-              <Text style={styles.label}>Upload Photos ({(form.photos || []).length}/8)</Text>
-              <Text style={styles.uploadHint}>JPG, PNG, WebP, or GIF up to 5 MB each. First photo becomes your primary photo.</Text>
-
               {Platform.OS === 'web' ? (
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  style={{ display: 'none' }}
-                  onChange={handleFileSelected}
-                />
+                <>
+                  <input
+                    ref={primaryFileInputRef}
+                    type="file"
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={(e) => handleFileSelected(e, true)}
+                  />
+                  <input
+                    ref={galleryFileInputRef}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    style={{ display: 'none' }}
+                    onChange={(e) => handleFileSelected(e, false)}
+                  />
+                </>
               ) : null}
 
+              <Text style={styles.sectionSubTitle}>Profile Photo</Text>
+              <Text style={styles.uploadHint}>Shown on Home, Search, and as your main profile image.</Text>
+              <View style={styles.profilePhotoRow}>
+                {form.photoUrl ? (
+                  <Image source={{ uri: resolveMediaUrl(form.photoUrl) }} style={styles.profilePhotoPreview} />
+                ) : (
+                  <View style={[styles.profilePhotoPreview, styles.profilePhotoEmpty]}>
+                    <Ionicons name="person-outline" size={32} color={colors.primary} />
+                  </View>
+                )}
+                <TouchableOpacity
+                  style={[styles.uploadBtn, { flex: 1, marginBottom: 0 }, uploadingPhoto && { opacity: 0.7 }]}
+                  onPress={() => openFilePicker(true)}
+                  disabled={uploadingPhoto}
+                  activeOpacity={0.85}
+                >
+                  {uploadingPhoto ? (
+                    <ActivityIndicator size="small" color={colors.white} />
+                  ) : (
+                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                      <Ionicons name="camera-outline" size={18} color={colors.white} style={{ marginRight: 8 }} />
+                      <Text style={styles.uploadBtnText}>{form.photoUrl ? 'Change Profile Photo' : 'Upload Profile Photo'}</Text>
+                    </View>
+                  )}
+                </TouchableOpacity>
+              </View>
+
+              <Text style={styles.sectionSubTitle}>Photo Gallery ({(form.photos || []).length}/8)</Text>
+              <Text style={styles.uploadHint}>Add multiple photos (JPG, PNG, WebP, GIF, max 5 MB each). Tap "Set Profile" to switch your main photo.</Text>
               <TouchableOpacity
-                style={[styles.uploadBtn, uploadingPhoto && { opacity: 0.7 }]}
-                onPress={openFilePicker}
+                style={[styles.addPhotoBtn, (uploadingPhoto || (form.photos || []).length >= 8) && { opacity: 0.6 }]}
+                onPress={() => openFilePicker(false)}
                 disabled={uploadingPhoto || (form.photos || []).length >= 8}
                 activeOpacity={0.85}
               >
-                {uploadingPhoto ? (
-                  <ActivityIndicator size="small" color={colors.white} />
-                ) : (
-                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <Ionicons name="cloud-upload-outline" size={18} color={colors.white} style={{ marginRight: 8 }} />
-                    <Text style={styles.uploadBtnText}>Upload Photo from Device</Text>
-                  </View>
-                )}
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Ionicons name="images-outline" size={16} color={colors.primary} style={{ marginRight: 6 }} />
+                  <Text style={styles.addPhotoText}>Add Gallery Photos</Text>
+                </View>
               </TouchableOpacity>
 
               {(form.photos || []).length > 0 ? (
                 <View style={styles.galleryGrid}>
                   {(form.photos || []).map((photo) => (
-                    <View key={photo.id} style={styles.galleryItem}>
+                    <View key={photo.id} style={[styles.galleryItem, photo.primaryPhoto && styles.galleryItemPrimary]}>
                       <Image source={{ uri: resolveMediaUrl(photo.photoUrl) }} style={styles.galleryImg} />
                       {photo.primaryPhoto ? (
                         <View style={styles.primaryTag}>
-                          <Text style={styles.primaryTagText}>Primary</Text>
+                          <Text style={styles.primaryTagText}>Profile</Text>
                         </View>
                       ) : (
                         <TouchableOpacity
                           style={styles.setPrimaryTag}
                           onPress={() => makePrimaryPhoto(photo.id)}
                         >
-                          <Text style={styles.primaryTagText}>Set Primary</Text>
+                          <Text style={styles.primaryTagText}>Set Profile</Text>
                         </TouchableOpacity>
                       )}
                       <TouchableOpacity
@@ -412,7 +471,12 @@ const styles = StyleSheet.create({
   uploadBtn: { backgroundColor: colors.primary, height: 44, borderRadius: radii.md, justifyContent: 'center', alignItems: 'center', marginBottom: 12 },
   uploadBtnText: { color: colors.white, fontWeight: '700', fontSize: 13 },
   galleryGrid: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 12 },
+  sectionSubTitle: { fontSize: 13, fontWeight: '700', color: colors.text, marginBottom: 2, marginTop: 4 },
+  profilePhotoRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
+  profilePhotoPreview: { width: 72, height: 72, borderRadius: radii.md, marginRight: 12, borderWidth: 1, borderColor: colors.border },
+  profilePhotoEmpty: { backgroundColor: colors.primaryLight, justifyContent: 'center', alignItems: 'center' },
   galleryItem: { width: 92, height: 92, borderRadius: radii.md, overflow: 'hidden', marginRight: 10, marginBottom: 10, borderWidth: 1, borderColor: colors.border, position: 'relative' },
+  galleryItemPrimary: { borderWidth: 2, borderColor: colors.primary },
   galleryImg: { width: '100%', height: '100%' },
   primaryTag: { position: 'absolute', bottom: 4, left: 4, backgroundColor: colors.primary, paddingHorizontal: 6, paddingVertical: 2, borderRadius: radii.sm },
   setPrimaryTag: { position: 'absolute', bottom: 4, left: 4, backgroundColor: 'rgba(17,24,39,0.72)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: radii.sm },
