@@ -4,10 +4,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { matrimonyService } from '../services/matrimony';
 import { profileService } from '../services/profile';
 import { useI18n, LANGUAGES } from '../i18n';
+import { useToast } from '../components/ToastProvider';
 import { colors, radii, shadow, maxContentWidth } from '../theme';
 
 export default function SettingsScreen() {
   const { language, setLanguage, t } = useI18n();
+  const { showSuccess, showError } = useToast();
   const [notif, setNotif] = useState(null);
   const [consents, setConsents] = useState({
     SENSITIVE_RELIGION_CASTE: true,
@@ -60,16 +62,26 @@ export default function SettingsScreen() {
   };
 
   const setPrivacy = async (body, label) => {
-    if (body.photoPrivacy) setPhotoPrivacy(body.photoPrivacy);
-    if (body.contactPrivacy) setContactPrivacy(body.contactPrivacy);
-    if (body.accountStatus) setAccountStatus(body.accountStatus);
-    await matrimonyService.updateSettings(body);
-    setSafetyMsg(label);
+    try {
+      if (body.photoPrivacy) setPhotoPrivacy(body.photoPrivacy);
+      if (body.contactPrivacy) setContactPrivacy(body.contactPrivacy);
+      if (body.accountStatus) setAccountStatus(body.accountStatus);
+      await matrimonyService.updateSettings(body);
+      setSafetyMsg(label);
+      showSuccess(label);
+    } catch (e) {
+      showError(e.response?.data?.message || e.message || 'Failed to update setting.');
+    }
   };
   const unblock = async (userId) => {
-    await profileService.unblockUser(userId);
-    setSafetyMsg(t('userUnblocked'));
-    matrimonyService.getSafetyCenter().then(setSafetyData);
+    try {
+      await profileService.unblockUser(userId);
+      setSafetyMsg(t('userUnblocked'));
+      showSuccess(t('userUnblocked'));
+      matrimonyService.getSafetyCenter().then(setSafetyData);
+    } catch (e) {
+      showError(e.response?.data?.message || e.message || 'Failed to unblock user.');
+    }
   };
   const sendTicket = async () => {
     setTicketError('');
@@ -88,10 +100,13 @@ export default function SettingsScreen() {
       setSubject('');
       setDescription('');
       setTicketSuccess(t('supportTicketSubmitted'));
+      showSuccess(t('supportTicketSubmitted'));
       const updated = await matrimonyService.getSafetyCenter();
       setSafetyData(updated);
     } catch (e) {
-      setTicketError(e.response?.data?.message || e.message || 'Could not submit ticket. Please try again.');
+      const msg = e.response?.data?.message || e.message || 'Could not submit ticket. Please try again.';
+      setTicketError(msg);
+      showError(msg);
     } finally {
       setSubmittingTicket(false);
     }

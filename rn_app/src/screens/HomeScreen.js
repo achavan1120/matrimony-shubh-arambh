@@ -17,6 +17,7 @@ import { OfflineBanner, AccountStateCard } from '../components/StateViews';
 import { colors, radii, shadow, maxContentWidth } from '../theme';
 import { resolveMediaUrl } from '../config';
 import { useI18n } from '../i18n';
+import { useToast } from '../components/ToastProvider';
 
 const MatchCard = React.memo(function MatchCard({ item, onOpen, onShortlist, onInterest, onSkip }) {
   const { t } = useI18n();
@@ -87,6 +88,7 @@ const FEED_STALE_MS = 30_000;
 
 function HomeScreen({ navigation }) {
   const { t } = useI18n();
+  const { showSuccess, showError, showInfo } = useToast();
   const [feed, setFeed] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -137,28 +139,37 @@ function HomeScreen({ navigation }) {
     try {
       const res = await matrimonyService.toggleShortlist(item.userId);
       patchCard(item.userId, (c) => ({ ...c, shortlisted: res.shortlisted }));
+      showSuccess(res.shortlisted ? t('addedToShortlist') : t('removedFromShortlist'));
     } catch (e) {
-      setError(e.response?.data?.message || e.message);
+      const msg = e.response?.data?.message || e.message;
+      setError(msg);
+      showError(msg);
     }
-  }, [patchCard]);
+  }, [patchCard, showSuccess, showError, t]);
 
   const handleInterest = useCallback(async (item) => {
     try {
       const res = await profileService.sendConnectionRequest(item.userId);
       patchCard(item.userId, (c) => ({ ...c, connectionStatus: res.status || 'PENDING' }));
+      showSuccess(t('interestSent'));
     } catch (e) {
-      setError(e.response?.data?.message || e.message);
+      const msg = e.response?.data?.message || e.message;
+      setError(msg);
+      showError(msg);
     }
-  }, [patchCard]);
+  }, [patchCard, showSuccess, showError, t]);
 
   const handleSkip = useCallback(async (item) => {
     try {
       await matrimonyService.hideProfile(item.userId);
       patchCard(item.userId, () => null);
+      showInfo('Profile removed from feed.');
     } catch (e) {
-      setError(e.response?.data?.message || e.message);
+      const msg = e.response?.data?.message || e.message;
+      setError(msg);
+      showError(msg);
     }
-  }, [patchCard]);
+  }, [patchCard, showInfo, showError]);
 
   const openDetail = useCallback((item) => navigation.navigate('ProfileDetail', { userId: item.userId }), [navigation]);
 

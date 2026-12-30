@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { AuthContext } from './src/AuthContext';
 import { I18nProvider, useI18n } from './src/i18n';
+import { ToastProvider } from './src/components/ToastProvider';
 import { OTP_ENABLED } from './src/config';
 import { authService } from './src/services/auth';
 import { setUnauthorizedHandler } from './src/services/api';
@@ -225,7 +226,8 @@ export default function App() {
 
   return (
     <I18nProvider>
-      <AuthContext.Provider value={authContext}>
+      <ToastProvider>
+        <AuthContext.Provider value={authContext}>
         <NavigationContainer>
           <Stack.Navigator
             screenOptions={{
@@ -258,6 +260,7 @@ export default function App() {
           </Stack.Navigator>
         </NavigationContainer>
       </AuthContext.Provider>
+      </ToastProvider>
     </I18nProvider>
   );
 }

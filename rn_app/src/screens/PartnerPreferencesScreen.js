@@ -3,9 +3,11 @@ import { View, Text, TextInput, ScrollView, TouchableOpacity, Switch, StyleSheet
 import { matrimonyService } from '../services/matrimony';
 import { colors, radii, shadow, maxContentWidth } from '../theme';
 import { useI18n } from '../i18n';
+import { useToast } from '../components/ToastProvider';
 
 export default function PartnerPreferencesScreen() {
   const { t } = useI18n();
+  const { showSuccess, showError } = useToast();
   const [prefs, setPrefs] = useState({});
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState('');
@@ -17,15 +19,20 @@ export default function PartnerPreferencesScreen() {
   const setField = (k, v) => setPrefs((p) => ({ ...p, [k]: v }));
 
   const save = async () => {
-    await matrimonyService.savePreferences({
-      ...prefs,
-      minAge: prefs.minAge ? parseInt(prefs.minAge, 10) : null,
-      maxAge: prefs.maxAge ? parseInt(prefs.maxAge, 10) : null,
-      minHeightCm: prefs.minHeightCm ? parseInt(prefs.minHeightCm, 10) : null,
-      maxHeightCm: prefs.maxHeightCm ? parseInt(prefs.maxHeightCm, 10) : null,
-      minIncomeInr: prefs.minIncomeInr ? parseInt(prefs.minIncomeInr, 10) : null,
-    });
-    setMsg(t('partnerPreferencesSaved'));
+    try {
+      await matrimonyService.savePreferences({
+        ...prefs,
+        minAge: prefs.minAge ? parseInt(prefs.minAge, 10) : null,
+        maxAge: prefs.maxAge ? parseInt(prefs.maxAge, 10) : null,
+        minHeightCm: prefs.minHeightCm ? parseInt(prefs.minHeightCm, 10) : null,
+        maxHeightCm: prefs.maxHeightCm ? parseInt(prefs.maxHeightCm, 10) : null,
+        minIncomeInr: prefs.minIncomeInr ? parseInt(prefs.minIncomeInr, 10) : null,
+      });
+      setMsg(t('partnerPreferencesSaved'));
+      showSuccess(t('partnerPreferencesSaved'));
+    } catch (e) {
+      showError(e.response?.data?.message || e.message || 'Failed to save preferences.');
+    }
   };
 
   if (loading) return <View style={styles.center}><ActivityIndicator size="large" color={colors.primary} /></View>;

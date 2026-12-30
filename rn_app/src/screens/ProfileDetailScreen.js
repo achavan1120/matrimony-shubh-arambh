@@ -16,12 +16,14 @@ import { exportBiodataPdf } from '../utils/biodataPdf';
 import { colors, radii, shadow, maxContentWidth } from '../theme';
 import { resolveMediaUrl } from '../config';
 import { useI18n } from '../i18n';
+import { useToast } from '../components/ToastProvider';
 
 const TABS = ['about', 'family', 'career', 'horoscope'];
 
 export default function ProfileDetailScreen({ route, navigation }) {
   const { userId } = route.params;
   const { t } = useI18n();
+  const { showSuccess, showError, showInfo } = useToast();
   const [detail, setDetail] = useState(null);
   const [tab, setTab] = useState('about');
   const [loading, setLoading] = useState(true);
@@ -60,8 +62,11 @@ export default function ProfileDetailScreen({ route, navigation }) {
     try {
       await profileService.sendConnectionRequest(userId);
       setStatus(t('interestSent'));
+      showSuccess(t('interestSent'));
     } catch (e) {
-      setError(e.response?.data?.message || e.message);
+      const msg = e.response?.data?.message || e.message;
+      setError(msg);
+      showError(msg);
     }
   };
 
@@ -76,7 +81,9 @@ export default function ProfileDetailScreen({ route, navigation }) {
         otherOnline: detail?.online,
       });
     } catch (e) {
-      setError(e.response?.data?.message || e.message);
+      const msg = e.response?.data?.message || e.message;
+      setError(msg);
+      showError(msg);
     }
   };
 
@@ -85,8 +92,11 @@ export default function ProfileDetailScreen({ route, navigation }) {
     try {
       await matrimonyService.requestPhotoAccess(userId);
       setStatus(t('photoAccessRequestSent'));
+      showSuccess(t('photoAccessRequestSent'));
     } catch (e) {
-      setError(e.response?.data?.message || e.message);
+      const msg = e.response?.data?.message || e.message;
+      setError(msg);
+      showError(msg);
     }
   };
 
@@ -95,22 +105,36 @@ export default function ProfileDetailScreen({ route, navigation }) {
     try {
       const res = await matrimonyService.toggleShortlist(userId);
       setDetail((prev) => ({ ...prev, shortlisted: res.shortlisted }));
-      setStatus(res.shortlisted ? t('addedToShortlist') : t('removedFromShortlist'));
+      const msg = res.shortlisted ? t('addedToShortlist') : t('removedFromShortlist');
+      setStatus(msg);
+      showSuccess(msg);
     } catch (e) {
-      setError(e.response?.data?.message || e.message);
+      const msg = e.response?.data?.message || e.message;
+      setError(msg);
+      showError(msg);
     }
   };
 
   const hideUser = async () => {
     if (isSelf) return;
-    await matrimonyService.hideProfile(userId);
-    navigation.goBack();
+    try {
+      await matrimonyService.hideProfile(userId);
+      showInfo('Profile hidden.');
+      navigation.goBack();
+    } catch (e) {
+      showError(e.response?.data?.message || e.message);
+    }
   };
 
   const blockUser = async () => {
     if (isSelf) return;
-    await profileService.blockUser(userId);
+    try {
+      await profileService.blockUser(userId);
       setStatus(t('userBlocked'));
+      showSuccess(t('userBlocked'));
+    } catch (e) {
+      showError(e.response?.data?.message || e.message);
+    }
   };
 
   const confirmRevealContact = async () => {
@@ -120,9 +144,13 @@ export default function ProfileDetailScreen({ route, navigation }) {
     try {
       const res = await matrimonyService.revealContact(userId);
       setDetail((prev) => ({ ...prev, phone: res.phone, contactLocked: false }));
-      setStatus(t('contactRevealed', { phone: res.phone, remaining: res.creditsRemaining, total: res.creditsTotal }));
+      const msg = t('contactRevealed', { phone: res.phone, remaining: res.creditsRemaining, total: res.creditsTotal });
+      setStatus(msg);
+      showSuccess(msg);
     } catch (e) {
-      setError(e.response?.data?.message || e.message);
+      const msg = e.response?.data?.message || e.message;
+      setError(msg);
+      showError(msg);
     }
   };
 
@@ -131,13 +159,15 @@ export default function ProfileDetailScreen({ route, navigation }) {
     try {
       const res = await matrimonyService.generateBiodata(userId, !isSelf);
       const exportResult = await exportBiodataPdf(detail, res);
-      setStatus(
-        exportResult.downloaded
-          ? `Biodata PDF downloaded: ${exportResult.fileName}`
-          : t('biodataReady', { file: exportResult.fileName })
-      );
+      const msg = exportResult.downloaded
+        ? `Biodata PDF downloaded: ${exportResult.fileName}`
+        : t('biodataReady', { file: exportResult.fileName });
+      setStatus(msg);
+      showSuccess(msg);
     } catch (e) {
-      setError(e.response?.data?.message || e.message);
+      const msg = e.response?.data?.message || e.message;
+      setError(msg);
+      showError(msg);
     }
   };
 

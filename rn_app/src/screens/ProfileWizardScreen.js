@@ -16,6 +16,7 @@ import { matrimonyService } from '../services/matrimony';
 import { resolveMediaUrl } from '../config';
 import { colors, radii, shadow, maxContentWidth } from '../theme';
 import { useI18n } from '../i18n';
+import { useToast } from '../components/ToastProvider';
 
 const STEP_KEYS = [
   'basicIdentity',
@@ -34,6 +35,7 @@ const BIO_PROMPTS = [
 
 export default function ProfileWizardScreen({ navigation }) {
   const { t } = useI18n();
+  const { showSuccess, showError } = useToast();
   const [step, setStep] = useState(0);
   const [form, setForm] = useState({});
   const [photoInput, setPhotoInput] = useState('');
@@ -59,11 +61,15 @@ export default function ProfileWizardScreen({ navigation }) {
     try {
       const updated = await matrimonyService.saveWizard(form);
       setForm(updated);
-      setMsg(t('savedProfileCompleteness', { percent: updated.completionPercent }));
+      const okMsg = t('savedProfileCompleteness', { percent: updated.completionPercent });
+      setMsg(okMsg);
+      showSuccess(okMsg);
       if (exitAfter) navigation.goBack();
       else if (step < STEP_KEYS.length - 1) setStep((s) => s + 1);
     } catch (e) {
-      setErr(e.response?.data?.message || e.message || t('failedToSave'));
+      const errMsg = e.response?.data?.message || e.message || t('failedToSave');
+      setErr(errMsg);
+      showError(errMsg);
     } finally {
       setSaving(false);
     }
@@ -79,8 +85,11 @@ export default function ProfileWizardScreen({ navigation }) {
       setForm(updated);
       setPhotoInput('');
       setMsg(t('photoAddedToGallery'));
+      showSuccess(t('photoAddedToGallery'));
     } catch (e) {
-      setErr(e.response?.data?.message || e.message);
+      const errMsg = e.response?.data?.message || e.message;
+      setErr(errMsg);
+      showError(errMsg);
     }
   };
 
@@ -104,8 +113,11 @@ export default function ProfileWizardScreen({ navigation }) {
       const updated = await matrimonyService.getExtendedProfile();
       setForm(updated);
       setMsg('Photo uploaded and set as your primary profile photo!');
+      showSuccess('Photo uploaded and set as your primary profile photo!');
     } catch (e) {
-      setErr(e.response?.data?.message || e.message || 'Failed to upload photo.');
+      const errMsg = e.response?.data?.message || e.message || 'Failed to upload photo.';
+      setErr(errMsg);
+      showError(errMsg);
     } finally {
       setUploadingPhoto(false);
     }
@@ -119,8 +131,11 @@ export default function ProfileWizardScreen({ navigation }) {
       const updated = await matrimonyService.getExtendedProfile();
       setForm(updated);
       setMsg('Primary profile photo updated!');
+      showSuccess('Primary profile photo updated!');
     } catch (e) {
-      setErr(e.response?.data?.message || e.message || 'Failed to set primary photo.');
+      const errMsg = e.response?.data?.message || e.message || 'Failed to set primary photo.';
+      setErr(errMsg);
+      showError(errMsg);
     }
   };
 
@@ -132,8 +147,11 @@ export default function ProfileWizardScreen({ navigation }) {
       const updated = await matrimonyService.getExtendedProfile();
       setForm(updated);
       setMsg('Photo removed.');
+      showSuccess('Photo removed.');
     } catch (e) {
-      setErr(e.response?.data?.message || e.message || 'Failed to remove photo.');
+      const errMsg = e.response?.data?.message || e.message || 'Failed to remove photo.';
+      setErr(errMsg);
+      showError(errMsg);
     }
   };
 

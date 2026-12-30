@@ -16,6 +16,7 @@ import { profileService } from '../services/profile';
 import { APP_VERSION } from '../config';
 import { colors, radii, shadow, maxContentWidth } from '../theme';
 import { useI18n } from '../i18n';
+import { useToast } from '../components/ToastProvider';
 
 const SECTIONS = [
   {
@@ -70,6 +71,7 @@ function getInitials(name) {
 export default function ProfileScreen({ navigation }) {
   const { signOut } = useContext(AuthContext);
   const { t } = useI18n();
+  const { showSuccess, showError } = useToast();
   const routeLabelKeys = {
     ProfileWizard: 'profileWizardAndPhotos',
     PartnerPreferences: 'partnerPreferences',
@@ -128,9 +130,13 @@ export default function ProfileScreen({ navigation }) {
       setProfile(saved);
       setForm({ ...saved });
       setEditing(false);
-      setInfo(profile ? t('profileUpdatedSuccessfully') : t('profileCreatedSuccessfully'));
+      const okMsg = profile ? t('profileUpdatedSuccessfully') : t('profileCreatedSuccessfully');
+      setInfo(okMsg);
+      showSuccess(okMsg);
     } catch (e) {
-      setError(e.response?.data?.message || e.message || t('failedToSaveProfile'));
+      const errMsg = e.response?.data?.message || e.message || t('failedToSaveProfile');
+      setError(errMsg);
+      showError(errMsg);
     } finally {
       setSaving(false);
     }
@@ -159,9 +165,12 @@ export default function ProfileScreen({ navigation }) {
       setProfile(null);
       setForm({});
       setEditing(true);
-      setInfo(profile ? t('profileDeleted') : t('profileDeleted'));
+      setInfo(t('profileDeleted'));
+      showSuccess(t('profileDeleted'));
     } catch (e) {
-      setError(e.response?.data?.message || e.message || t('failedToDeleteProfile'));
+      const errMsg = e.response?.data?.message || e.message || t('failedToDeleteProfile');
+      setError(errMsg);
+      showError(errMsg);
     } finally {
       setLoading(false);
     }

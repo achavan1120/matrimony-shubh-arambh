@@ -14,6 +14,7 @@ import { matrimonyService } from '../services/matrimony';
 import { profileService } from '../services/profile';
 import { colors, radii, shadow, maxContentWidth } from '../theme';
 import { useI18n } from '../i18n';
+import { useToast } from '../components/ToastProvider';
 
 const TABS = [
   { key: 'received', label: 'received', icon: 'mail-unread-outline' },
@@ -26,6 +27,7 @@ const TABS = [
 
 function ActivityScreen({ navigation }) {
   const { t } = useI18n();
+  const { showSuccess, showError } = useToast();
   const [hub, setHub] = useState(null);
   const [tab, setTab] = useState('received');
   const [loading, setLoading] = useState(true);
@@ -49,14 +51,24 @@ function ActivityScreen({ navigation }) {
   }, [navigation, load]);
 
   const respond = async (requestId, accept) => {
-    if (accept) await profileService.acceptConnection(requestId);
-    else await profileService.rejectConnection(requestId);
-    await load();
+    try {
+      if (accept) await profileService.acceptConnection(requestId);
+      else await profileService.rejectConnection(requestId);
+      showSuccess(accept ? 'Interest accepted!' : 'Interest declined.');
+      await load();
+    } catch (e) {
+      showError(e.response?.data?.message || e.message || 'Action failed.');
+    }
   };
 
   const respondPhoto = async (requestId, approve) => {
-    await matrimonyService.respondPhotoAccess(requestId, approve);
-    await load();
+    try {
+      await matrimonyService.respondPhotoAccess(requestId, approve);
+      showSuccess(approve ? 'Photo access approved.' : 'Photo access rejected.');
+      await load();
+    } catch (e) {
+      showError(e.response?.data?.message || e.message || 'Action failed.');
+    }
   };
 
   const openChat = async (userId, existingRoomId, name) => {

@@ -17,6 +17,7 @@ import { AccountStateCard } from '../components/StateViews';
 import { colors, radii, shadow, maxContentWidth } from '../theme';
 import { resolveMediaUrl } from '../config';
 import { useI18n } from '../i18n';
+import { useToast } from '../components/ToastProvider';
 
 const SORTS = [
   { key: 'relevance', label: 'relevance', icon: 'star' },
@@ -31,6 +32,7 @@ const FILTER_CHIPS = [
 
 function SearchScreen({ navigation }) {
   const { t } = useI18n();
+  const { showSuccess, showError } = useToast();
   const [keyword, setKeyword] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [religion, setReligion] = useState('');
@@ -79,10 +81,17 @@ function SearchScreen({ navigation }) {
   }, [sort, navigation]);
 
   const handleSaveSearch = async () => {
-    await matrimonyService.saveSearch(keyword || city || 'My Search', {
-      keyword, religion, city, minAge, maxAge, diet, verifiedOnly, withPhotoOnly, sort,
-    });
-    setInfo(t('searchPresetSaved'));
+    try {
+      await matrimonyService.saveSearch(keyword || city || 'My Search', {
+        keyword, religion, city, minAge, maxAge, diet, verifiedOnly, withPhotoOnly, sort,
+      });
+      setInfo(t('searchPresetSaved'));
+      showSuccess(t('searchPresetSaved'));
+    } catch (e) {
+      const msg = e.response?.data?.message || e.message || 'Failed to save search.';
+      setError(msg);
+      showError(msg);
+    }
   };
 
   const hasActiveFilters = religion || city || minAge || maxAge || diet || verifiedOnly || withPhotoOnly;
