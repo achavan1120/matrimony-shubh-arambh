@@ -17,6 +17,13 @@ import { resolveMediaUrl } from '../config';
 import { colors, radii, shadow, maxContentWidth } from '../theme';
 import { useI18n } from '../i18n';
 import { useToast } from '../components/ToastProvider';
+import DateTimeField from '../components/DateTimeField';
+
+const MAX_DOB = (() => {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - 18);
+  return d.toISOString().slice(0, 10);
+})();
 
 const STEP_KEYS = [
   'basicIdentity',
@@ -182,7 +189,7 @@ export default function ProfileWizardScreen({ navigation }) {
               <Field label={t('fullName')} value={form.fullName} onChange={(v) => setField('fullName', v)} />
               <Toggle label={t('showInitialsOnly')} value={Boolean(form.displayInitialsOnly)} onChange={(v) => setField('displayInitialsOnly', v)} />
               <Field label={t('genderFemaleMaleOther')} value={form.gender} onChange={(v) => setField('gender', v)} />
-              <Field label={t('dateOfBirthFormat')} value={form.dateOfBirth} onChange={(v) => setField('dateOfBirth', v)} />
+              <DateTimeField label={t('dateOfBirthFormat')} mode="date" max={MAX_DOB} value={form.dateOfBirth} onChange={(v) => setField('dateOfBirth', v)} />
               <Field label={t('age')} value={form.age} keyboardType="numeric" onChange={(v) => setField('age', v)} />
               <Field label={t('heightCm')} value={form.heightCm} keyboardType="numeric" onChange={(v) => setField('heightCm', v)} />
               <Field label={t('maritalStatus')} value={form.maritalStatus} placeholder="Never Married / Divorced / Widowed" onChange={(v) => setField('maritalStatus', v)} />
@@ -200,7 +207,7 @@ export default function ProfileWizardScreen({ navigation }) {
               <Toggle label={t('casteNoBar')} value={Boolean(form.casteNoBar)} onChange={(v) => setField('casteNoBar', v)} />
               <Field label={t('subCaste')} value={form.subCaste} onChange={(v) => setField('subCaste', v)} />
               <Field label={t('gotra')} value={form.gotra} onChange={(v) => setField('gotra', v)} />
-              <Field label={t('timeOfBirth')} value={form.birthTime} placeholder="e.g. 08:30 AM" onChange={(v) => setField('birthTime', v)} />
+              <DateTimeField label={t('timeOfBirth')} mode="time" value={form.birthTime} onChange={(v) => setField('birthTime', v)} />
               <Field label={t('placeOfBirth')} value={form.birthPlace} onChange={(v) => setField('birthPlace', v)} />
               <Field label={t('manglikStatus')} value={form.manglik} placeholder="Yes / No / Anshik" onChange={(v) => setField('manglik', v)} />
             </>

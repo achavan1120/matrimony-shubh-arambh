@@ -18,8 +18,14 @@ import { matrimonyService } from '../services/matrimony';
 import { apiService, getApiErrorMessage } from '../services/api';
 import { useI18n } from '../i18n';
 import { colors, radii, shadow } from '../theme';
+import DateTimeField from '../components/DateTimeField';
 
 const CREATED_FOR_OPTIONS = ['SELF', 'SON', 'DAUGHTER', 'BROTHER', 'SISTER', 'RELATIVE'];
+const MAX_DOB = (() => {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - 18);
+  return d.toISOString().slice(0, 10);
+})();
 
 export default function OtpAuthScreen({ navigation }) {
   const { signIn } = useContext(AuthContext);
@@ -130,13 +136,13 @@ export default function OtpAuthScreen({ navigation }) {
             ))}
           </View>
 
-          <Text style={styles.label}>{t('dateOfBirthYyyyMmDd18PlusRequired')}</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="1996-05-15"
-            placeholderTextColor={colors.textMuted}
+          <DateTimeField
+            label={t('dateOfBirthYyyyMmDd18PlusRequired')}
+            mode="date"
             value={dob}
-            onChangeText={setDob}
+            max={MAX_DOB}
+            onChange={setDob}
+            placeholder="1996-05-15"
           />
 
           <TouchableOpacity style={styles.consentRow} onPress={() => setConsent((v) => !v)}>

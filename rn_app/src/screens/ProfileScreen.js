@@ -13,10 +13,18 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { AuthContext } from '../AuthContext';
 import { profileService } from '../services/profile';
+import { matrimonyService } from '../services/matrimony';
 import { APP_VERSION } from '../config';
 import { colors, radii, shadow, maxContentWidth } from '../theme';
 import { useI18n } from '../i18n';
 import { useToast } from '../components/ToastProvider';
+import DateTimeField from '../components/DateTimeField';
+
+const MAX_DOB = (() => {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - 18);
+  return d.toISOString().slice(0, 10);
+})();
 
 const SECTIONS = [
   {
@@ -25,6 +33,8 @@ const SECTIONS = [
     fields: [
       { key: 'fullName', label: 'Full Name', required: true, placeholder: 'e.g. Priya Sharma' },
       { key: 'age', label: 'Age (18–100)', required: true, numeric: true, placeholder: '28' },
+      { key: 'dateOfBirth', label: 'Date of Birth', type: 'date', extended: true, placeholder: 'YYYY-MM-DD' },
+      { key: 'birthTime', label: 'Time of Birth', type: 'time', extended: true, placeholder: 'e.g. 08:30 AM' },
       { key: 'gender', label: 'Gender', required: true, options: ['Female', 'Male', 'Other'] },
       { key: 'religion', label: 'Religion', required: true, placeholder: 'e.g. Hindu' },
       { key: 'caste', label: 'Caste / Community', placeholder: 'Optional' },
@@ -96,9 +106,17 @@ export default function ProfileScreen({ navigation }) {
     setLoading(true);
     setError('');
     try {
-      const data = await profileService.getMyProfile();
-      setProfile(data);
-      setForm({ ...data });
+      const [data, ext] = await Promise.all([
+        profileService.getMyProfile(),
+        matrimonyService.getExtendedProfile().catch(() => null),
+      ]);
+      const merged = {
+        ...data,
+        ...(ext?.dateOfBirth ? { dateOfBirth: ext.dateOfBirth } : {}),
+        ...(ext?.birthTime ? { birthTime: ext.birthTime } : {}),
+      };
+      setProfile(merged);
+      setForm({ ...merged });
       setEditing(false);
     } catch (e) {
       const msg = e.response?.data?.message || e.message || 'Failed to load profile.';
@@ -120,15 +138,22 @@ export default function ProfileScreen({ navigation }) {
     setInfo('');
     try {
       const payload = {};
-      ALL_FIELDS.forEach(({ key, numeric }) => {
+      const extPayload = {};
+      ALL_FIELDS.forEach(({ key, numeric, extended }) => {
         const value = form[key];
         if (value !== undefined && value !== null && String(value).trim() !== '') {
-          payload[key] = key === 'age' && numeric ? parseInt(value, 10) : String(value).trim();
+          const clean = key === 'age' && numeric ? parseInt(value, 10) : String(value).trim();
+          if (extended) extPayload[key] = clean;
+          else payload[key] = clean;
         }
       });
       const saved = await profileService.saveProfile(payload);
-      setProfile(saved);
-      setForm({ ...saved });
+      if (Object.keys(extPayload).length > 0) {
+        await matrimonyService.saveWizard(extPayload).catch(() => {});
+      }
+      const merged = { ...saved, ...extPayload };
+      setProfile(merged);
+      setForm({ ...merged });
       setEditing(false);
       const okMsg = profile ? t('profileUpdatedSuccessfully') : t('profileCreatedSuccessfully');
       setInfo(okMsg);
@@ -256,6 +281,20 @@ export default function ProfileScreen({ navigation }) {
             {section.fields.map((field, idx) => {
               const isLast = idx === section.fields.length - 1;
               if (editing) {
+                if (field.type === 'date' || field.type === 'time') {
+                  return (
+                    <View key={field.key} style={isLast ? { marginBottom: 0 } : undefined}>
+                      <DateTimeField
+                        label={field.label}
+                        mode={field.type}
+                        max={field.type === 'date' ? MAX_DOB : undefined}
+                        value={form[field.key]}
+                        placeholder={field.placeholder}
+                        onChange={(v) => setForm((prev) => ({ ...prev, [field.key]: v }))}
+                      />
+                    </View>
+                  );
+                }
                 return (
                   <View key={field.key} style={[styles.fieldGroup, isLast && { marginBottom: 0 }]}>
                     <Text style={styles.fieldLabel}>
