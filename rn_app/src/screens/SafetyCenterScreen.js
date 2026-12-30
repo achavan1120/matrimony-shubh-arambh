@@ -50,7 +50,7 @@ export default function SafetyCenterScreen() {
             const uid = b.user_id ?? b.USER_ID;
             return (
               <View key={uid} style={styles.row}>
-                <Text style={styles.item}>{b.full_name ?? b.FULL_NAME ?? `Member #${uid}`}</Text>
+                <Text style={styles.item}>{b.full_name ?? b.FULL_NAME ?? 'Member'}</Text>
                 <TouchableOpacity style={styles.unblockBtn} onPress={() => unblock(uid)}>
                   <Text style={styles.unblockText}>{t('unblock')}</Text>
                 </TouchableOpacity>

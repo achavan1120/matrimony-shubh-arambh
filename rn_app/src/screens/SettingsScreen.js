@@ -20,9 +20,17 @@ export default function SettingsScreen() {
   const [description, setDescription] = useState('');
   const [refInput, setRefInput] = useState('');
   const [safetyMsg, setSafetyMsg] = useState('');
+  const [photoPrivacy, setPhotoPrivacy] = useState('PUBLIC');
+  const [contactPrivacy, setContactPrivacy] = useState('ACCEPTED_PAID');
+  const [accountStatus, setAccountStatus] = useState('ACTIVE');
 
   useEffect(() => {
     matrimonyService.getNotifications().then(setNotif);
+    matrimonyService.getExtendedProfile().then((ext) => {
+      if (ext?.photoPrivacy) setPhotoPrivacy(ext.photoPrivacy);
+      if (ext?.contactPrivacy) setContactPrivacy(ext.contactPrivacy);
+      if (ext?.accountStatus) setAccountStatus(ext.accountStatus);
+    }).catch(() => {});
     matrimonyService.getConsents().then((logs) => {
       if (!Array.isArray(logs) || logs.length === 0) return;
       const latest = {};
@@ -48,8 +56,11 @@ export default function SettingsScreen() {
   };
 
   const setPrivacy = async (body, label) => {
+    if (body.photoPrivacy) setPhotoPrivacy(body.photoPrivacy);
+    if (body.contactPrivacy) setContactPrivacy(body.contactPrivacy);
+    if (body.accountStatus) setAccountStatus(body.accountStatus);
     await matrimonyService.updateSettings(body);
-    setMsg(label);
+    setSafetyMsg(label);
   };
   const unblock = async (userId) => {
     await profileService.unblockUser(userId);
@@ -97,15 +108,23 @@ export default function SettingsScreen() {
           <Text style={styles.title}>{t('photoContactPrivacy')}</Text>
           <View style={styles.chipRow}>
             {['PUBLIC', 'ACCEPTED_ONLY', 'BLUR_UNTIL_APPROVED'].map((p) => (
-              <TouchableOpacity key={p} style={styles.chip} onPress={() => setPrivacy({ photoPrivacy: p }, `Photo privacy: ${p}`)}>
-                <Text style={styles.chipText}>{p}</Text>
+              <TouchableOpacity
+                key={p}
+                style={[styles.chip, photoPrivacy === p && styles.chipActive]}
+                onPress={() => setPrivacy({ photoPrivacy: p }, `Photo privacy: ${p}`)}
+              >
+                <Text style={[styles.chipText, photoPrivacy === p && styles.chipTextActive]}>{p}</Text>
               </TouchableOpacity>
             ))}
           </View>
           <View style={styles.chipRow}>
             {['ACCEPTED_PAID', 'HIDE_UNTIL_APPROVED'].map((c) => (
-              <TouchableOpacity key={c} style={styles.chip} onPress={() => setPrivacy({ contactPrivacy: c }, `Contact privacy: ${c}`)}>
-                <Text style={styles.chipText}>{c}</Text>
+              <TouchableOpacity
+                key={c}
+                style={[styles.chip, contactPrivacy === c && styles.chipActive]}
+                onPress={() => setPrivacy({ contactPrivacy: c }, `Contact privacy: ${c}`)}
+              >
+                <Text style={[styles.chipText, contactPrivacy === c && styles.chipTextActive]}>{c}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -114,14 +133,23 @@ export default function SettingsScreen() {
         <View style={[styles.card, shadow]}>
           <Text style={styles.title}>{t('profileVisibilitySnooze')}</Text>
           <View style={styles.chipRow}>
-            <TouchableOpacity style={styles.chip} onPress={() => setPrivacy({ accountStatus: 'ACTIVE' }, 'Profile set to ACTIVE')}>
-              <Text style={styles.chipText}>{t('profileActive')}</Text>
+            <TouchableOpacity
+              style={[styles.chip, accountStatus === 'ACTIVE' && styles.chipActive]}
+              onPress={() => setPrivacy({ accountStatus: 'ACTIVE' }, 'Profile set to ACTIVE')}
+            >
+              <Text style={[styles.chipText, accountStatus === 'ACTIVE' && styles.chipTextActive]}>{t('profileActive')}</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.chip} onPress={() => setPrivacy({ accountStatus: 'SNOOZED', snoozeWeeks: 2 }, 'Profile snoozed for 2 weeks')}>
-              <Text style={styles.chipText}>{t('snooze2Weeks')}</Text>
+            <TouchableOpacity
+              style={[styles.chip, accountStatus === 'SNOOZED' && styles.chipActive]}
+              onPress={() => setPrivacy({ accountStatus: 'SNOOZED', snoozeWeeks: 2 }, 'Profile snoozed for 2 weeks')}
+            >
+              <Text style={[styles.chipText, accountStatus === 'SNOOZED' && styles.chipTextActive]}>{t('snooze2Weeks')}</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.chip} onPress={() => setPrivacy({ accountStatus: 'DEACTIVATED' }, 'Account deactivated')}>
-              <Text style={styles.chipText}>{t('deactivate')}</Text>
+            <TouchableOpacity
+              style={[styles.chip, accountStatus === 'DEACTIVATED' && styles.chipActive]}
+              onPress={() => setPrivacy({ accountStatus: 'DEACTIVATED' }, 'Account deactivated')}
+            >
+              <Text style={[styles.chipText, accountStatus === 'DEACTIVATED' && styles.chipTextActive]}>{t('deactivate')}</Text>
             </TouchableOpacity>
           </View>
         </View>

@@ -145,7 +145,6 @@ export default function RoomsScreen({ navigation }) {
               {contacts.length === 0
                 ? t('noProfilesAvailableYet')
                 : `${contacts.length} ${contacts.length === 1 ? t('profile') : t('profiles')}`}
-              {currentUserId != null ? `  •  ${t('yourId', { id: currentUserId })}` : ''}
             </Text>
           </View>
         </View>
@@ -174,9 +173,6 @@ export default function RoomsScreen({ navigation }) {
                 <Ionicons name="people-outline" size={32} color={colors.primary} />
               </View>
               <Text style={styles.emptyTitle}>{t('noContactsYet')}</Text>
-              <Text style={styles.emptyText}>
-                {t('registerAnotherAccount')}
-              </Text>
             </View>
           }
           renderItem={({ item }) => {
