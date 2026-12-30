@@ -14,11 +14,10 @@ import com.matrimonial.app.entity.User;
 import com.matrimonial.app.repository.CoManagerLinkRepository;
 import com.matrimonial.app.repository.UserRepository;
 import com.matrimonial.app.repository.jdbc.ChatJdbcRepository;
+import com.matrimonial.app.security.CurrentUserProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,6 +43,7 @@ public class ChatService implements ChatUseCase {
     private final PresencePort presenceService;
     private final UserRepository userRepository;
     private final CoManagerLinkRepository coManagerLinkRepository;
+    private final CurrentUserProvider currentUserProvider;
 
     @Value("${matrimonial.chat.enforce-paid-messaging:false}")
     private boolean enforcePaidMessaging;
@@ -309,12 +309,7 @@ public class ChatService implements ChatUseCase {
     }
 
     private Long getCurrentUserId() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated()) {
-            throw new RuntimeException("Not authenticated");
-        }
-        return chatJdbcRepository.findUserIdByEmail(auth.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        return currentUserProvider.getCurrentUserId();
     }
 
     public record ReceiptNotification(String recipientEmail, ReadReceiptEvent event) {}

@@ -11,10 +11,9 @@ import com.matrimonial.app.repository.PartnerPreferenceRepository;
 import com.matrimonial.app.repository.UserProfileRepository;
 import com.matrimonial.app.repository.jdbc.ChatJdbcRepository;
 import com.matrimonial.app.repository.jdbc.ConnectionJdbcRepository;
+import com.matrimonial.app.security.CurrentUserProvider;
 import com.matrimonial.app.service.strategy.MatchScoringStrategy;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +28,7 @@ public class ConnectionService implements ConnectionPolicy, ConnectionUseCase {
     private final PartnerPreferenceRepository preferenceRepository;
     private final UserProfileRepository profileRepository;
     private final MatchScoringStrategy matchScoring;
+    private final CurrentUserProvider currentUserProvider;
     private final boolean requireAcceptedConnection;
     private final boolean requireCompleteProfileForInterest;
 
@@ -38,6 +38,7 @@ public class ConnectionService implements ConnectionPolicy, ConnectionUseCase {
             PartnerPreferenceRepository preferenceRepository,
             UserProfileRepository profileRepository,
             MatchScoringStrategy matchScoring,
+            CurrentUserProvider currentUserProvider,
             @Value("${matrimonial.chat.require-accepted-connection:false}") boolean requireAcceptedConnection,
             @Value("${matrimonial.profile.require-complete-for-interest:false}") boolean requireCompleteProfileForInterest) {
         this.connectionRepository = connectionRepository;
@@ -45,6 +46,7 @@ public class ConnectionService implements ConnectionPolicy, ConnectionUseCase {
         this.preferenceRepository = preferenceRepository;
         this.profileRepository = profileRepository;
         this.matchScoring = matchScoring;
+        this.currentUserProvider = currentUserProvider;
         this.requireAcceptedConnection = requireAcceptedConnection;
         this.requireCompleteProfileForInterest = requireCompleteProfileForInterest;
     }
@@ -126,11 +128,6 @@ public class ConnectionService implements ConnectionPolicy, ConnectionUseCase {
     }
 
     private Long getCurrentUserId() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated()) {
-            throw new RuntimeException("Not authenticated");
-        }
-        return chatJdbcRepository.findUserIdByEmail(auth.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        return currentUserProvider.getCurrentUserId();
     }
 }

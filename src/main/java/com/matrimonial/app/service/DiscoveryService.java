@@ -7,11 +7,10 @@ import com.matrimonial.app.entity.*;
 import com.matrimonial.app.repository.*;
 import com.matrimonial.app.repository.jdbc.ActivityJdbcRepository;
 import com.matrimonial.app.repository.jdbc.DiscoveryJdbcRepository;
+import com.matrimonial.app.security.CurrentUserProvider;
 import com.matrimonial.app.service.strategy.MatchScoringStrategy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +36,7 @@ public class DiscoveryService implements DiscoveryUseCase {
     private final MatchScoringStrategy matchScoring;
     private final PresencePort presenceService;
     private final ExtendedProfileService extendedProfileService;
+    private final CurrentUserProvider currentUserProvider;
 
     @Transactional(readOnly = true)
     public Map<String, Object> getHomeFeed() {
@@ -315,11 +315,6 @@ public class DiscoveryService implements DiscoveryUseCase {
     }
 
     private User getCurrentUser() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated()) {
-            throw new RuntimeException("Not authenticated");
-        }
-        return userRepository.findByEmail(auth.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        return currentUserProvider.getCurrentUser();
     }
 }

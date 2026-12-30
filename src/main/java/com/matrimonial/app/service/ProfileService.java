@@ -6,11 +6,10 @@ import com.matrimonial.app.entity.User;
 import com.matrimonial.app.entity.UserProfile;
 import com.matrimonial.app.repository.UserProfileRepository;
 import com.matrimonial.app.repository.UserRepository;
+import com.matrimonial.app.security.CurrentUserProvider;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,22 +24,15 @@ public class ProfileService {
     private final UserRepository userRepository;
     private final UserProfileRepository profileRepository;
     private final Validator validator;
+    private final CurrentUserProvider currentUserProvider;
 
     public Long getCurrentUserId() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated()) {
-            throw new RuntimeException("Not authenticated");
-        }
-        String email = auth.getName();
-        return userRepository.findByEmail(email)
-                .map(User::getId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        return currentUserProvider.getCurrentUserId();
     }
 
     public ProfileResponse createOrUpdateProfile(ProfileRequest request) {
-        Long userId = getCurrentUserId();
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = currentUserProvider.getCurrentUser();
+        Long userId = user.getId();
 
         Optional<UserProfile> existing = profileRepository.findByUserId(userId);
         if (existing.isPresent()) {

@@ -5,11 +5,10 @@ import com.matrimonial.app.domain.port.out.DiscoveryQueryPort;
 import com.matrimonial.app.entity.*;
 import com.matrimonial.app.repository.*;
 import com.matrimonial.app.repository.jdbc.ActivityJdbcRepository;
+import com.matrimonial.app.security.CurrentUserProvider;
 import com.matrimonial.app.service.strategy.PaymentGateway;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -60,6 +59,7 @@ public class AccountAndMonetizationService implements AccountUseCase {
     private final SubscriptionOrderRepository orderRepository;
     private final DiscoveryQueryPort activityJdbc;
     private final PaymentGateway paymentGateway;
+    private final CurrentUserProvider currentUserProvider;
 
     // --- Trust & Verification Center ---
     public VerificationSubmission submitVerification(String type, String documentType, String referenceValue) {
@@ -272,11 +272,6 @@ public class AccountAndMonetizationService implements AccountUseCase {
     }
 
     private User getCurrentUser() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated()) {
-            throw new RuntimeException("Not authenticated");
-        }
-        return userRepository.findByEmail(auth.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        return currentUserProvider.getCurrentUser();
     }
 }

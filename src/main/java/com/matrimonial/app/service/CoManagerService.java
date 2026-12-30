@@ -5,9 +5,8 @@ import com.matrimonial.app.entity.CoManagerLink;
 import com.matrimonial.app.entity.User;
 import com.matrimonial.app.repository.CoManagerLinkRepository;
 import com.matrimonial.app.repository.UserRepository;
+import com.matrimonial.app.security.CurrentUserProvider;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +22,7 @@ public class CoManagerService implements CoManagerUseCase {
     private static final SecureRandom RANDOM = new SecureRandom();
     private final CoManagerLinkRepository linkRepository;
     private final UserRepository userRepository;
+    private final CurrentUserProvider currentUserProvider;
 
     public CoManagerLink createInvite(
             String inviteeContact,
@@ -101,8 +101,6 @@ public class CoManagerService implements CoManagerUseCase {
     }
 
     private User getCurrentUser() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated()) throw new RuntimeException("Not authenticated");
-        return userRepository.findByEmail(auth.getName()).orElseThrow(() -> new RuntimeException("User not found"));
+        return currentUserProvider.getCurrentUser();
     }
 }

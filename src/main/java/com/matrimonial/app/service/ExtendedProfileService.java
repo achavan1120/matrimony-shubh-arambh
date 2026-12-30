@@ -8,10 +8,9 @@ import com.matrimonial.app.repository.PartnerPreferenceRepository;
 import com.matrimonial.app.repository.ProfilePhotoRepository;
 import com.matrimonial.app.repository.UserProfileRepository;
 import com.matrimonial.app.repository.UserRepository;
+import com.matrimonial.app.security.CurrentUserProvider;
 import com.matrimonial.app.service.strategy.ContentModerator;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +32,7 @@ public class ExtendedProfileService {
     private final ProfilePhotoRepository photoRepository;
     private final PartnerPreferenceRepository preferenceRepository;
     private final ContentModerator contentModerator;
+    private final CurrentUserProvider currentUserProvider;
 
     public Map<String, Object> getExtendedProfile() {
         User user = getCurrentUser();
@@ -297,12 +297,7 @@ public class ExtendedProfileService {
     }
 
     private User getCurrentUser() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated()) {
-            throw new RuntimeException("Not authenticated");
-        }
-        return userRepository.findByEmail(auth.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        return currentUserProvider.getCurrentUser();
     }
 
     private void setStr(Map<String, Object> m, String key, java.util.function.Consumer<String> setter) {

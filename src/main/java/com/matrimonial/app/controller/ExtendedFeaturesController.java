@@ -2,13 +2,12 @@ package com.matrimonial.app.controller;
 
 import com.matrimonial.app.entity.*;
 import com.matrimonial.app.repository.*;
+import com.matrimonial.app.security.CurrentUserProvider;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
@@ -28,6 +27,7 @@ public class ExtendedFeaturesController {
     private final ConsentLogRepository consentLogRepository;
     private final com.matrimonial.app.repository.jdbc.ChatJdbcRepository chatJdbcRepository;
     private final com.matrimonial.app.repository.jdbc.ConnectionJdbcRepository connectionJdbcRepository;
+    private final CurrentUserProvider currentUserProvider;
 
     private static int contactQuotaFor(User.SubscriptionTier tier) {
         return switch (tier) {
@@ -207,9 +207,7 @@ public class ExtendedFeaturesController {
     }
 
     private User getCurrentUser() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated()) throw new RuntimeException("Not authenticated");
-        return userRepository.findByEmail(auth.getName()).orElseThrow(() -> new RuntimeException("User not found"));
+        return currentUserProvider.getCurrentUser();
     }
 
     private static String orNA(String s) {
