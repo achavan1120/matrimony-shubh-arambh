@@ -11,6 +11,20 @@ cd "$APP_DIR"
 echo "==> App directory: $APP_DIR"
 
 # ------------------------------------------------------------------------------
+# 0. Ensure swap exists on low-RAM EC2 instances (e.g. t2.micro / t3.micro)
+# ------------------------------------------------------------------------------
+if [ "$(swapon --show | wc -l)" -eq 0 ] && [ "$(awk '/MemTotal/ {print $2}' /proc/meminfo)" -lt 2097152 ]; then
+  echo "==> Low RAM detected and no swap active; creating 2G swapfile..."
+  sudo fallocate -l 2G /swapfile || sudo dd if=/dev/zero of=/swapfile bs=1M count=2048
+  sudo chmod 600 /swapfile
+  sudo mkswap /swapfile
+  sudo swapon /swapfile
+  if ! grep -q '/swapfile' /etc/fstab; then
+    echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab >/dev/null
+  fi
+fi
+
+# ------------------------------------------------------------------------------
 # 1. Install Docker & Docker Compose plugin if not already installed
 # ------------------------------------------------------------------------------
 install_docker_ubuntu() {
