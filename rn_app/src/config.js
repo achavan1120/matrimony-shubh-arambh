@@ -1,9 +1,22 @@
 export const APP_VERSION = '1.1.0';
 
-const DEFAULT_API_BASE_URL = 'http://localhost:8080';
+function resolveDefaultApiBaseUrl() {
+  if (typeof window !== 'undefined' && window.location?.hostname) {
+    const { protocol, hostname } = window.location;
+    return `${protocol}//${hostname}:8080`;
+  }
+  return 'http://localhost:8080';
+}
+
+const envApiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL;
+const isLocalhostEnvOnRemoteHost =
+  typeof window !== 'undefined' &&
+  window.location?.hostname &&
+  !/^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname) &&
+  /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(envApiBaseUrl || '');
 
 export const API_BASE_URL = (
-  process.env.EXPO_PUBLIC_API_BASE_URL || DEFAULT_API_BASE_URL
+  !envApiBaseUrl || isLocalhostEnvOnRemoteHost ? resolveDefaultApiBaseUrl() : envApiBaseUrl
 ).replace(/\/+$/, '');
 
 export const WS_URL = (
