@@ -9,8 +9,10 @@ RUN mvn package -DskipTests -B
 # Stage 2: Runtime
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup
-COPY --from=builder /app/target/*.jar app.jar
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup \
+    && mkdir -p /app/logs/archived /app/matrimonial-photos \
+    && chown -R appuser:appgroup /app
+COPY --from=builder --chown=appuser:appgroup /app/target/*.jar app.jar
 USER appuser
 EXPOSE 8080
 ENV JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0"
