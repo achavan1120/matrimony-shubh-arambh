@@ -1,5 +1,3 @@
-version: "3.9"
-
 services:
   db:
     image: mysql:8.4
@@ -11,30 +9,16 @@ services:
       MYSQL_USER: ${MYSQL_USER:-matrimonial}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-matrimonialpass}
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
-      frontend:
-    image: node:20-alpine
-    container_name: matrimonial-frontend
-    restart: unless-stopped
-    working_dir: /app
-    volumes:
-      - ./rn_app:/app
-    command: sh -c "npm install && npx expo export --platform web && npx serve dist -l 19006"
-    ports:
-      - "19006:19006"
     networks:
       - matrimonial-net
-    depends_on:
-      - backend
-
-      - matrimonial-net
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-rootpassword}"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 10
       start_period: 30s
 
   backend:
@@ -44,40 +28,42 @@ services:
     container_name: matrimonial-backend
     restart: unless-stopped
     ports:
-      - "8080:8080"
+      - "${BACKEND_PORT:-8080}:8080"
     environment:
       SERVER_PORT: 8080
       SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
       SPRING_DATASOURCE_URL: jdbc:mysql://${DB_HOST:-db}:${DB_PORT:-3306}/${MYSQL_DATABASE:-matrimonial}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-matrimonial}
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-matrimonialpass}
-      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_HIBERNATE_DDL_AUTO: ${SPRING_JPA_HIBERNATE_DDL_AUTO:-update}
       SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT: org.hibernate.dialect.MySQLDialect
+      SPRING_JPA_OPEN_IN_VIEW: "false"
       MATRIMONIAL_MOCK_DATA_ENABLED: ${MATRIMONIAL_MOCK_DATA_ENABLED:-true}
+      JWT_SECRET: ${JWT_SECRET:-ZGVuZXZlbG9wZXItc2VjcmV0LWtleS1mb3ItbWF0cmltb25pYWwtYXBwLXNlY3VyZS10b2tlbg==}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-7200000}
+      H2_CONSOLE_ENABLED: "false"
+      # Aadhaar / Setu DigiLocker KYC
+      AADHAAR_PROVIDER: ${AADHAAR_PROVIDER:-sandbox}
+      DIGILOCKER_PROVIDER: ${DIGILOCKER_PROVIDER:-sandbox}
+      SETU_DIGILOCKER_BASE_URL: ${SETU_DIGILOCKER_BASE_URL:-https://dg-sandbox.setu.co}
+      SETU_CLIENT_ID: ${SETU_CLIENT_ID:-}
+      SETU_CLIENT_SECRET: ${SETU_CLIENT_SECRET:-}
+      SETU_PRODUCT_INSTANCE_ID: ${SETU_PRODUCT_INSTANCE_ID:-}
+      SETU_REDIRECT_URL: ${SETU_REDIRECT_URL:-}
+      DIGILOCKER_CLIENT_ID: ${DIGILOCKER_CLIENT_ID:-}
+      DIGILOCKER_CLIENT_SECRET: ${DIGILOCKER_CLIENT_SECRET:-}
+      DIGILOCKER_REDIRECT_URI: ${DIGILOCKER_REDIRECT_URI:-}
+      JAVA_OPTS: ${JAVA_OPTS:--XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0}
     depends_on:
       db:
         condition: service_healthy
-      frontend:
-    image: node:20-alpine
-    container_name: matrimonial-frontend
-    restart: unless-stopped
-    working_dir: /app
-    volumes:
-      - ./rn_app:/app
-    command: sh -c "npm install && npx expo export --platform web && npx serve dist -l 19006"
-    ports:
-      - "19006:19006"
     networks:
       - matrimonial-net
-    depends_on:
-      - backend
-
-      - matrimonial-net
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/api/public/health"]
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8080/api/public/health || exit 1"]
       interval: 15s
       timeout: 5s
-      retries: 5
+      retries: 10
       start_period: 60s
 
   frontend:
@@ -85,19 +71,28 @@ services:
     container_name: matrimonial-frontend
     restart: unless-stopped
     working_dir: /app
+    environment:
+      EXPO_PUBLIC_API_BASE_URL: ${EXPO_PUBLIC_API_BASE_URL:-http://localhost:8080}
+      EXPO_PUBLIC_OTP_ENABLED: ${EXPO_PUBLIC_OTP_ENABLED:-false}
+      CI: "1"
     volumes:
       - ./rn_app:/app
-    command: sh -c "npm install && npx expo export --platform web && npx serve dist -l 19006"
+      - frontend_node_modules:/app/node_modules
+    command: sh -c "npm install --no-audit --no-fund && npx expo export --platform web && npx --yes serve dist -s -l 19006"
     ports:
-      - "19006:19006"
+      - "${FRONTEND_PORT:-19006}:19006"
     networks:
       - matrimonial-net
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
 
+networks:
   matrimonial-net:
     driver: bridge
 
 volumes:
   mysql_data:
+    driver: local
+  frontend_node_modules:
     driver: local
