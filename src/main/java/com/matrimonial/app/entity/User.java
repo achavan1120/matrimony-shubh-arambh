@@ -43,6 +43,9 @@ public class User {
     @Column(name = "phone_number", length = 20)
     private String phoneNumber;
 
+    @Column(name = "full_name", length = 100)
+    private String fullName;
+
     @Column(name = "gender", length = 16)
     private String gender;
 

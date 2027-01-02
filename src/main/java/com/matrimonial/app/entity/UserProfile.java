@@ -44,7 +44,7 @@ public class UserProfile {
     @Column(name = "display_initials_only")
     private boolean displayInitialsOnly = false;
 
-    @Column(nullable = false)
+    @Column
     private Integer age;
 
     @Column(nullable = false)
@@ -66,7 +66,7 @@ public class UserProfile {
     private String country;
 
     // Step 2: Community & Beliefs
-    @Column(nullable = false)
+    @Column
     private String religion;
 
     private String caste;

@@ -4,6 +4,8 @@ import com.matrimonial.app.dto.AuthRequest;
 import com.matrimonial.app.dto.AuthResponse;
 import com.matrimonial.app.dto.RegisterRequest;
 import com.matrimonial.app.entity.User;
+import com.matrimonial.app.entity.UserProfile;
+import com.matrimonial.app.repository.UserProfileRepository;
 import com.matrimonial.app.repository.UserRepository;
 import com.matrimonial.app.security.JwtUtil;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +22,7 @@ public class AuthService {
 
     private final AuthenticationManager authenticationManager;
     private final UserRepository userRepository;
+    private final UserProfileRepository profileRepository;
     private final JwtUtil jwtUtil;
     private final com.matrimonial.app.security.UserDetailsServiceImpl userDetailsService;
     private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
@@ -33,14 +36,22 @@ public class AuthService {
             String g = request.getGender().trim();
             normalizedGender = g.substring(0, 1).toUpperCase() + g.substring(1).toLowerCase();
         }
+        String trimmedName = request.getFullName() != null ? request.getFullName().trim() : null;
         User user = User.builder()
                 .email(request.getEmail())
+                .fullName(trimmedName)
                 .password(passwordEncoder.encode(request.getPassword()))
                 .gender(normalizedGender)
                 .role(User.Role.MEMBER)
                 .enabled(true)
                 .build();
         user = userRepository.save(user);
+        UserProfile profile = UserProfile.builder()
+                .user(user)
+                .fullName(trimmedName != null && !trimmedName.isBlank() ? trimmedName : user.getEmail())
+                .gender(normalizedGender != null ? normalizedGender : "Unspecified")
+                .build();
+        profileRepository.save(profile);
         UserDetails userDetails = userDetailsService.loadUserByUsername(user.getEmail());
         String token = jwtUtil.generateToken(userDetails);
         return new AuthResponse(token, user.getEmail(), user.getRole().name(), user.getId());

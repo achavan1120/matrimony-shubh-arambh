@@ -145,11 +145,11 @@ Scenario: Reject a profile update with an invalid age
       | city     | Mumbai    |
     Then the response status should be 400
 
-  Scenario: Require a profile before retrieving it
-    Given a user "noprofile@example.com" with password "Secret123" and full name "No Profile" is registered
+  Scenario: Registration creates initial profile with registration details
+    Given a user "newuser@example.com" with password "Secret123" and full name "New User" is registered
     When I get my profile
-    Then the response status should be 400
-    And the response should contain the message "Profile not found"
+    Then the response status should be 200
+    And the response should contain the field "fullName" with value "New User"
 
   Scenario: Delete my profile
     Given a user "delete@example.com" with password "Secret123" and full name "Delete Me" is registered

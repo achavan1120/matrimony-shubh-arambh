@@ -37,10 +37,13 @@ public class ProfileService {
         Optional<UserProfile> existing = profileRepository.findByUserId(userId);
         if (existing.isPresent()) {
             UserProfile current = existing.get();
-            if (request.getFullName() == null) request.setFullName(current.getFullName());
-            if (request.getAge() == null) request.setAge(current.getAge());
-            if (request.getGender() == null) request.setGender(current.getGender());
-            if (request.getReligion() == null) request.setReligion(current.getReligion());
+            boolean isCompleteProfile = current.getAge() != null && current.getReligion() != null;
+            if (isCompleteProfile) {
+                if (request.getFullName() == null) request.setFullName(current.getFullName());
+                if (request.getAge() == null) request.setAge(current.getAge());
+                if (request.getGender() == null) request.setGender(current.getGender());
+                if (request.getReligion() == null) request.setReligion(current.getReligion());
+            }
         }
         validateProfileRequest(request);
         UserProfile profile = existing.orElse(UserProfile.builder().user(user).build());
