@@ -37,6 +37,38 @@ const WEB_SCENE_STYLE = Platform.OS === 'web'
   ? { flex: 1, minHeight: 0, overflow: 'hidden' }
   : { flex: 1 };
 
+if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  const styleId = 'app-input-focus-fix';
+  let styleEl = document.getElementById(styleId);
+  if (!styleEl) {
+    styleEl = document.createElement('style');
+    styleEl.id = styleId;
+    document.head.appendChild(styleEl);
+  }
+  styleEl.textContent = `
+    input,
+    input:focus,
+    input:focus-visible,
+    textarea,
+    textarea:focus,
+    textarea:focus-visible,
+    select,
+    select:focus,
+    select:focus-visible {
+      outline: none !important;
+      outline-style: none !important;
+      outline-width: 0 !important;
+      outline-color: transparent !important;
+      box-shadow: none !important;
+      caret-color: #6200ee;
+    }
+    input::-ms-clear,
+    input::-ms-reveal {
+      display: none;
+    }
+  `;
+}
+
 const webStyles = StyleSheet.create({
   shell: {
     width: '100%',
