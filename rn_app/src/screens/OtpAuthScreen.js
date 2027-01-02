@@ -20,7 +20,6 @@ import { useI18n } from '../i18n';
 import { colors, radii, shadow } from '../theme';
 import DateTimeField from '../components/DateTimeField';
 
-const CREATED_FOR_OPTIONS = ['SELF', 'SON', 'DAUGHTER', 'BROTHER', 'SISTER', 'RELATIVE'];
 const MAX_DOB = (() => {
   const d = new Date();
   d.setFullYear(d.getFullYear() - 18);
@@ -34,7 +33,6 @@ export default function OtpAuthScreen({ navigation }) {
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
   const [timer, setTimer] = useState(0);
-  const [profileCreatedFor, setProfileCreatedFor] = useState('SELF');
   const [dob, setDob] = useState('1996-05-15');
   const [consent, setConsent] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -87,7 +85,7 @@ export default function OtpAuthScreen({ navigation }) {
       const data = await matrimonyService.verifyOtp({
         identifier: identifier.trim(),
         code: code.trim(),
-        profileCreatedFor,
+        profileCreatedFor: 'SELF',
         consentAccepted: consent,
         dateOfBirth: dob.trim() || undefined,
         preferredLanguage: language,
@@ -127,19 +125,6 @@ export default function OtpAuthScreen({ navigation }) {
             value={identifier}
             onChangeText={setIdentifier}
           />
-
-          <Text style={styles.label}>{t('profileCreatedFor')}</Text>
-          <View style={styles.chipRow}>
-            {CREATED_FOR_OPTIONS.map((opt) => (
-              <TouchableOpacity
-                key={opt}
-                style={[styles.chip, profileCreatedFor === opt && styles.chipActive]}
-                onPress={() => setProfileCreatedFor(opt)}
-              >
-                <Text style={[styles.chipText, profileCreatedFor === opt && styles.chipTextActive]}>{opt}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
 
           <DateTimeField
             label={t('dateOfBirthYyyyMmDd18PlusRequired')}

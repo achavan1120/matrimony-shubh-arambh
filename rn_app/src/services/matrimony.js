@@ -60,14 +60,6 @@ export const matrimonyService = {
   checkoutPlan: async (planCode, promoCode, paymentMethod) =>
     (await apiService.post('/api/account/plans/checkout', { planCode, promoCode, paymentMethod })).data,
 
-  // Co-Management
-  getCoManagers: async () => (await apiService.get('/api/co-managers')).data,
-  createCoManagerInvite: async (payload) => (await apiService.post('/api/co-managers/invite', payload)).data,
-  acceptCoManagerInvite: async (inviteCode) => (await apiService.post('/api/co-managers/accept', { inviteCode })).data,
-  updateCoManagerPermissions: async (linkId, perms) =>
-    (await apiService.put(`/api/co-managers/${linkId}/permissions`, perms)).data,
-  revokeCoManager: async (linkId) => apiService.delete(`/api/co-managers/${linkId}`),
-
   // Contact Reveal & Biodata PDF Export
   revealContact: async (userId) => (await apiService.post(`/api/discovery/profile/${userId}/reveal-contact`)).data,
   generateBiodata: async (userId, maskContact = true) =>

@@ -114,8 +114,12 @@ public class DiscoveryService implements DiscoveryUseCase {
                 && targetProfile.getPhotoPrivacy() != UserProfile.PhotoPrivacy.PUBLIC
                 && !photoApproved;
 
+        boolean viewerHasProfile = viewer.getId().equals(targetUserId)
+                || profileRepository.findByUserId(viewer.getId()).isPresent();
+
         boolean canViewContact = viewer.getId().equals(targetUserId)
-                || (viewer.getSubscriptionTier() != User.SubscriptionTier.FREE
+                || (viewerHasProfile
+                    && viewer.getSubscriptionTier() != User.SubscriptionTier.FREE
                     && targetProfile.getContactPrivacy() == UserProfile.ContactPrivacy.ACCEPTED_PAID);
 
         boolean shortlisted = shortlistRepository.findByUserIdAndTargetUserId(viewer.getId(), targetUserId).isPresent();
@@ -168,6 +172,7 @@ public class DiscoveryService implements DiscoveryUseCase {
         detail.put("photos", photoLocked ? List.of() : photos);
         detail.put("phone", canViewContact ? targetProfile.getPhone() : null);
         detail.put("contactLocked", !canViewContact);
+        detail.put("viewerHasProfile", viewerHasProfile);
         detail.put("profileCreatedFor", target.getProfileCreatedFor().name());
         detail.put("managedByLabel", managedByLabel(target.getProfileCreatedFor()));
         detail.put("idVerified", target.isIdVerified());

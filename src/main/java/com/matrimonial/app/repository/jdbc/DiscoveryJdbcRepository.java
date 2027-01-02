@@ -63,18 +63,15 @@ public class DiscoveryJdbcRepository {
 
     public List<CandidateRow> searchCandidates(Long currentUserId, Map<String, Object> filters, int page, int size) {
         List<String> genders = jdbcTemplate.query(
-                "SELECT gender FROM user_profiles WHERE user_id = ?",
+                "SELECT COALESCE(up.gender, u.gender) AS gender FROM users u " +
+                        "LEFT JOIN user_profiles up ON up.user_id = u.id WHERE u.id = ?",
                 (rs, rowNum) -> rs.getString("gender"),
                 currentUserId);
-        if (genders.isEmpty()) {
-            return List.of();
-        }
-        String currentGender = genders.get(0);
-        if (currentGender == null || currentGender.isBlank()) {
-            return List.of();
-        }
-        String normalizedCurrentGender = currentGender.trim().toLowerCase();
-        String targetGender = switch (normalizedCurrentGender) {
+        String currentGender = genders.isEmpty() ? null : genders.get(0);
+        String normalizedCurrentGender = (currentGender == null || currentGender.isBlank())
+                ? null
+                : currentGender.trim().toLowerCase();
+        String targetGender = normalizedCurrentGender == null ? null : switch (normalizedCurrentGender) {
             case "male" -> "female";
             case "female" -> "male";
             default -> null;
@@ -83,7 +80,9 @@ public class DiscoveryJdbcRepository {
         int offset = Math.max(page, 0) * cappedSize;
 
         MapSqlParameterSource params = new MapSqlParameterSource("uid", currentUserId);
-        params.addValue("currentGender", normalizedCurrentGender);
+        if (normalizedCurrentGender != null) {
+            params.addValue("currentGender", normalizedCurrentGender);
+        }
         if (targetGender != null) {
             params.addValue("targetGender", targetGender);
         }
@@ -146,7 +145,7 @@ public class DiscoveryJdbcRepository {
                 """);
         if (targetGender != null) {
             sql.append(" AND LOWER(TRIM(up.gender)) = :targetGender ");
-        } else {
+        } else if (normalizedCurrentGender != null) {
             sql.append(" AND LOWER(TRIM(up.gender)) <> :currentGender ");
         }
 

@@ -85,7 +85,6 @@ export default function ProfileScreen({ navigation }) {
   const routeLabelKeys = {
     ProfileWizard: 'profileWizardAndPhotos',
     PartnerPreferences: 'partnerPreferences',
-    CoManager: 'familyCoManagerInviteAndPermissions',
     MembershipPlans: 'membershipPlansAndUpgrade',
     Settings: 'privacyNotificationsAndSettings',
     DeactivateAccount: 'foundMyMatchDeactivate',
@@ -148,10 +147,15 @@ export default function ProfileScreen({ navigation }) {
         }
       });
       const saved = await profileService.saveProfile(payload);
+      let extResult = null;
       if (Object.keys(extPayload).length > 0) {
-        await matrimonyService.saveWizard(extPayload).catch(() => {});
+        extResult = await matrimonyService.saveWizard(extPayload);
       }
-      const merged = { ...saved, ...extPayload };
+      const merged = {
+        ...saved,
+        ...extPayload,
+        ...(extResult?.age != null ? { age: extResult.age } : {}),
+      };
       setProfile(merged);
       setForm({ ...merged });
       setEditing(false);
@@ -290,7 +294,26 @@ export default function ProfileScreen({ navigation }) {
                         max={field.type === 'date' ? MAX_DOB : undefined}
                         value={form[field.key]}
                         placeholder={field.placeholder}
-                        onChange={(v) => setForm((prev) => ({ ...prev, [field.key]: v }))}
+                        onChange={(v) => {
+                          if (field.key === 'dateOfBirth' && /^\d{4}-\d{2}-\d{2}$/.test(v)) {
+                            const [y, m, d] = v.split('-').map(Number);
+                            const today = new Date();
+                            let computedAge = today.getFullYear() - y;
+                            if (
+                              today.getMonth() + 1 < m ||
+                              (today.getMonth() + 1 === m && today.getDate() < d)
+                            ) {
+                              computedAge -= 1;
+                            }
+                            setForm((prev) => ({
+                              ...prev,
+                              dateOfBirth: v,
+                              ...(computedAge >= 18 && computedAge <= 100 ? { age: computedAge } : {}),
+                            }));
+                            return;
+                          }
+                          setForm((prev) => ({ ...prev, [field.key]: v }));
+                        }}
                       />
                     </View>
                   );
@@ -335,6 +358,16 @@ export default function ProfileScreen({ navigation }) {
               }
 
               const value = profile?.[field.key];
+              if (field.multiline) {
+                return (
+                  <View key={field.key} style={[styles.infoRowStacked, isLast && { borderBottomWidth: 0, paddingBottom: 0 }]}>
+                    <Text style={styles.infoLabel}>{field.label}</Text>
+                    <Text style={[styles.bioValue, !value && styles.infoMuted]}>
+                      {value != null && String(value).trim() !== '' ? String(value) : t('notAdded')}
+                    </Text>
+                  </View>
+                );
+              }
               return (
                 <View key={field.key} style={[styles.infoRow, isLast && { borderBottomWidth: 0, paddingBottom: 0 }]}>
                   <Text style={styles.infoLabel}>{field.label}</Text>
@@ -560,6 +593,20 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
+  },
+  infoRowStacked: {
+    flexDirection: 'column',
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  bioValue: {
+    fontSize: 13,
+    color: colors.text,
+    fontWeight: '400',
+    textAlign: 'left',
+    lineHeight: 20,
+    marginTop: 6,
   },
   infoRowLeft: { flexDirection: 'row', alignItems: 'center', flex: 1 },
   infoLabel: { fontSize: 13, color: colors.textSecondary, fontWeight: '500' },

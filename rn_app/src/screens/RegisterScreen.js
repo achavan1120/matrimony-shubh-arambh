@@ -21,6 +21,7 @@ import { useI18n } from '../i18n';
 export default function RegisterScreen({ navigation }) {
   const { t } = useI18n();
   const [fullName, setFullName] = useState('');
+  const [gender, setGender] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -32,7 +33,7 @@ export default function RegisterScreen({ navigation }) {
   const strength = evaluatePasswordStrength(password);
 
   const handleRegister = async () => {
-    const errors = validateRegistration({ fullName, email, password });
+    const errors = validateRegistration({ fullName, email, password, gender });
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
       setError(Object.values(errors)[0]);
@@ -42,7 +43,7 @@ export default function RegisterScreen({ navigation }) {
     setError('');
     setSuccess('');
     try {
-      await authService.register({ email: email.trim(), password, fullName: fullName.trim() });
+      await authService.register({ email: email.trim(), password, fullName: fullName.trim(), gender });
       setSuccess(t('accountCreatedTakingYouBack'));
       setTimeout(() => navigation.goBack(), 700);
     } catch (e) {
@@ -105,6 +106,41 @@ export default function RegisterScreen({ navigation }) {
               />
             </View>
             {fieldErrors.fullName ? <Text style={styles.fieldError}>{fieldErrors.fullName}</Text> : null}
+
+            <Text style={styles.label}>Gender</Text>
+            <View style={styles.genderRow}>
+              {[
+                { value: 'Male', icon: 'male-outline' },
+                { value: 'Female', icon: 'female-outline' },
+              ].map((opt) => {
+                const active = gender === opt.value;
+                return (
+                  <TouchableOpacity
+                    key={opt.value}
+                    style={[
+                      styles.genderBtn,
+                      active && styles.genderBtnActive,
+                      fieldErrors.gender && !active && styles.genderBtnError,
+                    ]}
+                    onPress={() => {
+                      setGender(opt.value);
+                      if (fieldErrors.gender) setFieldErrors((p) => ({ ...p, gender: '' }));
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons
+                      name={opt.icon}
+                      size={18}
+                      color={active ? colors.primary : colors.textSecondary}
+                    />
+                    <Text style={[styles.genderText, active && styles.genderTextActive]}>
+                      {opt.value}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            {fieldErrors.gender ? <Text style={styles.fieldError}>{fieldErrors.gender}</Text> : null}
 
             <Text style={styles.label}>{t('emailAddress')}</Text>
             <View style={[styles.inputRow, fieldErrors.email && styles.inputRowError]}>
@@ -292,6 +328,35 @@ const styles = StyleSheet.create({
   inputIcon: { marginRight: 8 },
   inputRowError: { borderColor: colors.danger, marginBottom: 4 },
   fieldError: { color: colors.danger, fontSize: 12, marginBottom: 12 },
+  genderRow: { flexDirection: 'row', gap: 10, marginBottom: 14 },
+  genderBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 46,
+    borderRadius: radii.md,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.background,
+  },
+  genderBtnActive: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primaryLight,
+  },
+  genderBtnError: {
+    borderColor: colors.danger,
+  },
+  genderText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.text,
+    marginLeft: 6,
+  },
+  genderTextActive: {
+    color: colors.primary,
+    fontWeight: '700',
+  },
   strengthBox: {
     backgroundColor: colors.background,
     borderRadius: radii.sm,

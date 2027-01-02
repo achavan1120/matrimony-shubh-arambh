@@ -48,6 +48,9 @@ public class ExtendedFeaturesController {
                 .orElseThrow(() -> new RuntimeException("Profile not found"));
 
         if (!viewer.getId().equals(targetUserId)) {
+            if (profileRepository.findByUserId(viewer.getId()).isEmpty()) {
+                throw new RuntimeException("Please create your profile before viewing contact details.");
+            }
             if (chatJdbcRepository.existsBlockedBetween(viewer.getId(), targetUserId)) {
                 throw new RuntimeException("Users are blocked");
             }

@@ -289,7 +289,6 @@ export default function ProfileDetailScreen({ route, navigation }) {
               </Text>
               <View style={styles.badges}>
                 <Text style={styles.badgePrimary}>{detail.matchScore}% Match</Text>
-                <Text style={styles.badge}>{detail.managedByLabel}</Text>
                 {detail.idVerified ? <Text style={styles.badgeVerified}>{t('govtIdVerified')}</Text> : null}
                 {detail.selfieVerified ? <Text style={styles.badgeVerified}>{t('selfieVerified')}</Text> : null}
                 {detail.careerVerified ? <Text style={styles.badgeVerified}>{t('careerVerified')}</Text> : null}
@@ -328,12 +327,24 @@ export default function ProfileDetailScreen({ route, navigation }) {
           </View>
 
           <View style={[styles.card, shadow]}>
-            {rowsByTab[tab].map(([labelKey, val]) => (
-              <View key={labelKey} style={styles.infoRow}>
-                <Text style={styles.infoLabel}>{t(labelKey)}</Text>
-                <Text style={styles.infoVal}>{val || t('notSpecified')}</Text>
-              </View>
-            ))}
+            {rowsByTab[tab].map(([labelKey, val], idx, arr) => {
+              const isBio = labelKey === 'bio';
+              const isLast = idx === arr.length - 1;
+              if (isBio) {
+                return (
+                  <View key={labelKey} style={[styles.infoRowStacked, isLast && { borderBottomWidth: 0, paddingBottom: 0 }]}>
+                    <Text style={styles.infoLabel}>{t(labelKey)}</Text>
+                    <Text style={styles.bioVal}>{val || t('notSpecified')}</Text>
+                  </View>
+                );
+              }
+              return (
+                <View key={labelKey} style={[styles.infoRow, isLast && { borderBottomWidth: 0, paddingBottom: 0 }]}>
+                  <Text style={styles.infoLabel}>{t(labelKey)}</Text>
+                  <Text style={styles.infoVal}>{val || t('notSpecified')}</Text>
+                </View>
+              );
+            })}
           </View>
 
           <View style={[styles.card, shadow]}>
@@ -403,13 +414,27 @@ export default function ProfileDetailScreen({ route, navigation }) {
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.barBtnSecondary}
-            onPress={() =>
-              detail.contactLocked
-                ? setShowRevealConfirm(true)
-                : setStatus(`Contact: ${detail.phone || t('notShared')}`)
-            }
+            onPress={() => {
+              if (detail.viewerHasProfile === false) {
+                const msg = 'Please create your profile to view contact details.';
+                setError(msg);
+                showError(msg);
+                return;
+              }
+              if (detail.contactLocked) {
+                setShowRevealConfirm(true);
+              } else {
+                setStatus(`Contact: ${detail.phone || t('notShared')}`);
+              }
+            }}
           >
-            <Text style={styles.barBtnTextSec}>{detail.contactLocked ? t('unlockContact') : t('viewContact')}</Text>
+            <Text style={styles.barBtnTextSec}>
+              {detail.viewerHasProfile === false
+                ? t('unlockContact')
+                : detail.contactLocked
+                ? t('unlockContact')
+                : t('viewContact')}
+            </Text>
           </TouchableOpacity>
         </View>
       ) : null}
@@ -460,8 +485,10 @@ const styles = StyleSheet.create({
   tabText: { fontSize: 12, fontWeight: '700', color: colors.textSecondary },
   tabTextActive: { color: colors.white },
   infoRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
+  infoRowStacked: { flexDirection: 'column', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border },
   infoLabel: { fontSize: 12, color: colors.textSecondary },
   infoVal: { fontSize: 13, color: colors.text, fontWeight: '600', maxWidth: '60%', textAlign: 'right' },
+  bioVal: { fontSize: 13, color: colors.text, fontWeight: '400', textAlign: 'left', lineHeight: 20, marginTop: 6 },
   menuRow: { flexDirection: 'row', flexWrap: 'wrap' },
   menuChip: { backgroundColor: colors.surfaceMuted, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radii.pill, marginRight: 8, marginBottom: 6 },
   menuText: { color: colors.text, fontSize: 12, fontWeight: '700' },

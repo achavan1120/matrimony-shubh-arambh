@@ -77,12 +77,15 @@ export function validateLogin({ email, password }) {
   return errors;
 }
 
-export function validateRegistration({ fullName, email, password }) {
+export function validateRegistration({ fullName, email, password, gender }) {
   const errors = {};
   const nameError = validateFullName(fullName);
   const emailError = validateEmail(email);
   const passwordError = validateStrongPassword(password);
   if (nameError) errors.fullName = nameError;
+  if (!gender || !/^(male|female)$/i.test(String(gender).trim())) {
+    errors.gender = 'Please select your gender.';
+  }
   if (emailError) errors.email = emailError;
   if (passwordError) errors.password = passwordError;
   return errors;

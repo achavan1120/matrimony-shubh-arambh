@@ -27,7 +27,6 @@ import TrustCenterScreen from './src/screens/TrustCenterScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 import SafetyCenterScreen from './src/screens/SafetyCenterScreen';
 import MembershipPlansScreen from './src/screens/MembershipPlansScreen';
-import CoManagerScreen from './src/screens/CoManagerScreen';
 import DeactivateAccountScreen from './src/screens/DeactivateAccountScreen';
 
 const Stack = createStackNavigator();
@@ -290,7 +289,6 @@ export default function App() {
                     <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Privacy & Settings' }} />
                     <Stack.Screen name="SafetyCenter" component={SettingsScreen} options={{ title: 'Settings & Safety' }} />
                 <Stack.Screen name="MembershipPlans" component={MembershipPlansScreen} options={{ title: 'Membership Plans' }} />
-                <Stack.Screen name="CoManager" component={CoManagerScreen} options={{ title: 'Family Co-Management' }} />
                 <Stack.Screen name="DeactivateAccount" component={DeactivateAccountScreen} options={{ title: 'Deactivate / Found Match' }} />
               </>
             ) : (

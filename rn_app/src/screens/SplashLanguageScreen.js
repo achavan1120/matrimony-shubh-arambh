@@ -35,7 +35,6 @@ export default function SplashLanguageScreen({ navigation }) {
         <View style={styles.highlights}>
           {[
             { icon: 'shield-checkmark-outline', text: t('verifiedProfilesAndTrustShields') },
-            { icon: 'people-outline', text: t('selfAndFamilyCoManagerSupport') },
             { icon: 'lock-closed-outline', text: t('privateChatAndPhotoControls') },
           ].map((h) => (
             <View key={h.text} style={styles.highlightRow}>

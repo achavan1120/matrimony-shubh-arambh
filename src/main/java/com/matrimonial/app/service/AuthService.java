@@ -28,9 +28,15 @@ public class AuthService {
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new RuntimeException("Email already registered");
         }
+        String normalizedGender = null;
+        if (request.getGender() != null && !request.getGender().isBlank()) {
+            String g = request.getGender().trim();
+            normalizedGender = g.substring(0, 1).toUpperCase() + g.substring(1).toLowerCase();
+        }
         User user = User.builder()
                 .email(request.getEmail())
                 .password(passwordEncoder.encode(request.getPassword()))
+                .gender(normalizedGender)
                 .role(User.Role.MEMBER)
                 .enabled(true)
                 .build();

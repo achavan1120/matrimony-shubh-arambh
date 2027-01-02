@@ -5,8 +5,8 @@ const USER_ID_KEY = 'user_id';
 const USER_EMAIL_KEY = 'user_email';
 
 export const authService = {
-  register: async ({ email, password, fullName }) => {
-    const res = await apiService.post('/api/auth/register', { email, password, fullName });
+  register: async ({ email, password, fullName, gender }) => {
+    const res = await apiService.post('/api/auth/register', { email, password, fullName, gender });
     return res.data;
   },
   login: async ({ email, password }) => {

@@ -136,7 +136,6 @@ function buildBiodataSections(detail, meta) {
     {
       title: 'CONTACT & VERIFICATION',
       rows: [
-        ['Managed By', orNA(detail?.managedByLabel)],
         ['Verification', [detail?.idVerified ? 'Govt ID' : null, detail?.selfieVerified ? 'Selfie' : null, detail?.careerVerified ? 'Career' : null].filter(Boolean).join(', ') || 'Pending'],
         ['Contact', contactValue],
       ],

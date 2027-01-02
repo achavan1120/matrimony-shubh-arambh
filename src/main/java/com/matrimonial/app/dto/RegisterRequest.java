@@ -29,10 +29,15 @@ public class RegisterRequest {
     @Size(min = 2, max = 100, message = "Full name must be between 2 and 100 characters")
     private String fullName;
 
+    @Pattern(regexp = "^(?i)(MALE|FEMALE)$", message = "Gender must be Male or Female")
+    private String gender;
+
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
     public String getPassword() { return password; }
     public void setPassword(String password) { this.password = password; }
     public String getFullName() { return fullName; }
     public void setFullName(String fullName) { this.fullName = fullName; }
+    public String getGender() { return gender; }
+    public void setGender(String gender) { this.gender = gender; }
 }
