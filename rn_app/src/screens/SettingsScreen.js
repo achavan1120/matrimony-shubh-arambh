@@ -3,8 +3,9 @@ import { View, Text, ScrollView, Switch, TouchableOpacity, StyleSheet, ActivityI
 import { Ionicons } from '@expo/vector-icons';
 import { matrimonyService } from '../services/matrimony';
 import { profileService } from '../services/profile';
-import { useI18n, LANGUAGES } from '../i18n';
+import { useI18n } from '../i18n';
 import { useToast } from '../components/ToastProvider';
+import LanguageSelector from '../components/LanguageSelector';
 import { colors, radii, shadow, maxContentWidth } from '../theme';
 
 export default function SettingsScreen() {
@@ -126,18 +127,17 @@ export default function SettingsScreen() {
         {safetyMsg ? <Text style={styles.msg}>{safetyMsg}</Text> : null}
 
         <View style={[styles.card, shadow]}>
-          <Text style={styles.title}>{t('language')}</Text>
-          <View style={styles.chipRow}>
-            {LANGUAGES.map((l) => (
-              <TouchableOpacity
-                key={l.code}
-                style={[styles.chip, language === l.code && styles.chipActive]}
-                onPress={() => { setLanguage(l.code); setPrivacy({ preferredLanguage: l.code }, t('languageSetTo') + ' ' + l.label); }}
-              >
-                <Text style={[styles.chipText, language === l.code && styles.chipTextActive]}>{l.label}</Text>
-              </TouchableOpacity>
-            ))}
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
+            <Ionicons name="globe-outline" size={18} color={colors.primary} style={{ marginRight: 6 }} />
+            <Text style={[styles.title, { marginBottom: 0 }]}>{t('language')}</Text>
           </View>
+          <LanguageSelector
+            value={language}
+            onSelect={(l) => {
+              setLanguage(l.code);
+              setPrivacy({ preferredLanguage: l.code }, t('languageSetTo') + ' ' + l.label);
+            }}
+          />
         </View>
 
         <View style={[styles.card, shadow]}>

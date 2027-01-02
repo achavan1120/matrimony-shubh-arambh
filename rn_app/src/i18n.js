@@ -8,10 +8,10 @@ import ta from '../assets/i18/ta.json';
 const LANG_KEY = 'preferred_language';
 
 export const LANGUAGES = [
-  { code: 'en', label: 'English' },
-  { code: 'hi', label: 'हिन्दी (Hindi)' },
-  { code: 'mr', label: 'मराठी (Marathi)' },
-  { code: 'ta', label: 'தமிழ் (Tamil)' },
+  { code: 'en', label: 'English', nativeName: 'English', englishName: 'Default', script: 'Aa' },
+  { code: 'hi', label: 'हिन्दी (Hindi)', nativeName: 'हिन्दी', englishName: 'Hindi', script: 'अ' },
+  { code: 'mr', label: 'मराठी (Marathi)', nativeName: 'मराठी', englishName: 'Marathi', script: 'म' },
+  { code: 'ta', label: 'தமிழ் (Tamil)', nativeName: 'தமிழ்', englishName: 'Tamil', script: 'த' },
 ];
 
 const STRINGS = { en, hi, mr, ta };

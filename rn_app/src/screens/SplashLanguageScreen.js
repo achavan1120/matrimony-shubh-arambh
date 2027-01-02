@@ -1,14 +1,19 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useI18n, LANGUAGES } from '../i18n';
+import { useI18n } from '../i18n';
+import LanguageSelector from '../components/LanguageSelector';
 import { colors, radii, shadow } from '../theme';
 
 export default function SplashLanguageScreen({ navigation }) {
   const { language, setLanguage, t } = useI18n();
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView
+      style={styles.scrollView}
+      contentContainerStyle={styles.container}
+      showsVerticalScrollIndicator={true}
+    >
       <View style={styles.inner}>
         <View style={styles.logoWrap}>
           <Ionicons name="people" size={44} color={colors.white} />
@@ -17,27 +22,14 @@ export default function SplashLanguageScreen({ navigation }) {
         <Text style={styles.tagline}>{t('tagline')}</Text>
 
         <View style={[styles.card, shadow]}>
-          <Text style={styles.cardTitle}>{t('chooseLanguage')}</Text>
-          <View style={styles.langGrid}>
-            {LANGUAGES.map((lang) => {
-              const active = language === lang.code;
-              return (
-                <TouchableOpacity
-                  key={lang.code}
-                  style={[styles.langChip, active && styles.langChipActive]}
-                  onPress={() => setLanguage(lang.code)}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons
-                    name={active ? 'checkmark-circle' : 'ellipse-outline'}
-                    size={16}
-                    color={active ? colors.white : colors.textMuted}
-                  />
-                  <Text style={[styles.langText, active && styles.langTextActive]}>{lang.label}</Text>
-                </TouchableOpacity>
-              );
-            })}
+          <View style={styles.cardHeader}>
+            <Ionicons name="globe-outline" size={18} color={colors.primary} style={{ marginRight: 6 }} />
+            <Text style={styles.cardTitle}>{t('chooseLanguage')}</Text>
           </View>
+          <LanguageSelector
+            value={language}
+            onSelect={(lang) => setLanguage(lang.code)}
+          />
         </View>
 
         <View style={styles.highlights}>
@@ -74,8 +66,15 @@ export default function SplashLanguageScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, justifyContent: 'center', backgroundColor: colors.background, padding: 24 },
-  inner: { width: '100%', maxWidth: 440, alignSelf: 'center', alignItems: 'center' },
+  scrollView: { flex: 1, minHeight: 0, backgroundColor: colors.background },
+  container: { flexGrow: 1, backgroundColor: colors.background, padding: 24, paddingBottom: 40 },
+  inner: {
+    width: '100%',
+    maxWidth: 440,
+    alignSelf: 'center',
+    alignItems: 'center',
+    ...(Platform.OS === 'web' ? { marginTop: 'auto', marginBottom: 'auto' } : {}),
+  },
   logoWrap: {
     width: 84,
     height: 84,
@@ -96,7 +95,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     marginBottom: 18,
   },
-  cardTitle: { fontSize: 14, fontWeight: '700', color: colors.text, marginBottom: 12 },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
+  cardTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
   langGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   langChip: {
     flexDirection: 'row',
