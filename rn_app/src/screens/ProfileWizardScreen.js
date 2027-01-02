@@ -451,7 +451,7 @@ function Toggle({ label, value, onChange }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background, overflowY: 'auto' },
+  screen: { flex: 1, minHeight: 0, backgroundColor: colors.background, overflowY: 'auto' },
   scroll: { padding: 14, paddingBottom: 32, flexGrow: 1 },
   wrapper: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },

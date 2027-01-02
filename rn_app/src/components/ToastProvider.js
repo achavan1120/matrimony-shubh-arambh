@@ -91,6 +91,8 @@ export function useToast() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+    minHeight: 0,
+    ...(Platform.OS === 'web' ? { height: '100%', overflow: 'hidden' } : {}),
   },
   overlay: {
     position: Platform.OS === 'web' ? 'fixed' : 'absolute',

@@ -239,6 +239,7 @@ function SearchScreen({ navigation }) {
           </View>
         ) : (
           <FlatList
+            style={{ flex: 1, minHeight: 0 }}
             data={results}
             keyExtractor={(item) => String(item.userId)}
             contentContainerStyle={styles.resultsList}
@@ -294,8 +295,8 @@ function SearchScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  wrapper: { flex: 1, width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', padding: 14 },
+  screen: { flex: 1, minHeight: 0, backgroundColor: colors.background },
+  wrapper: { flex: 1, minHeight: 0, width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', padding: 14 },
   searchBar: { flexDirection: 'row', marginBottom: 12 },
   searchInputWrap: {
     flex: 1,

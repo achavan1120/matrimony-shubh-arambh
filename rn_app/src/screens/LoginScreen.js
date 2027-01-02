@@ -57,7 +57,12 @@ export default function LoginScreen({ navigation }) {
       style={styles.screen}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={true}
+      >
         <View style={styles.wrapper}>
           <View style={styles.brand}>
             <View style={styles.logoCircle}>
@@ -171,9 +176,20 @@ export default function LoginScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  scroll: { flexGrow: 1, justifyContent: 'center', padding: 20 },
-  wrapper: { width: '100%', maxWidth: 440, alignSelf: 'center' },
+  screen: { flex: 1, minHeight: 0, overflow: 'hidden', backgroundColor: colors.background },
+  scrollView: {
+    flex: 1,
+    minHeight: 0,
+    width: '100%',
+    ...(Platform.OS === 'web' ? { overflowY: 'auto' } : {}),
+  },
+  scroll: { flexGrow: 1, padding: 20, paddingBottom: 44 },
+  wrapper: {
+    width: '100%',
+    maxWidth: 440,
+    alignSelf: 'center',
+    ...(Platform.OS === 'web' ? { marginTop: 'auto', marginBottom: 'auto' } : {}),
+  },
   brand: { alignItems: 'center', marginBottom: 24 },
   logoCircle: {
     width: 64,

@@ -134,6 +134,7 @@ function ActivityScreen({ navigation }) {
 
         {/* List */}
         <FlatList
+          style={{ flex: 1, minHeight: 0 }}
           data={list}
           keyExtractor={(item, i) => `${tab}-${item.user_id || item.USER_ID || i}`}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.primary} />}
@@ -220,8 +221,8 @@ function ActivityScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  wrapper: { flex: 1, width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', padding: 14 },
+  screen: { flex: 1, minHeight: 0, backgroundColor: colors.background },
+  wrapper: { flex: 1, minHeight: 0, width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', padding: 14 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   loadingText: { marginTop: 12, color: colors.textSecondary, fontSize: 14 },
   header: { marginBottom: 12 },

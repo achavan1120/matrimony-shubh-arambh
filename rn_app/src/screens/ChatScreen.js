@@ -278,6 +278,7 @@ function ChatScreen({ route }) {
         {/* Messages */}
         <FlatList
           ref={listRef}
+          style={{ flex: 1, minHeight: 0 }}
           data={messages}
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={messages.length === 0 ? styles.emptyList : styles.listContent}
@@ -334,8 +335,8 @@ function ChatScreen({ route }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  wrapper: { flex: 1, width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', backgroundColor: colors.background },
+  screen: { flex: 1, minHeight: 0, backgroundColor: colors.background },
+  wrapper: { flex: 1, minHeight: 0, width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', backgroundColor: colors.background },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background },
   chatHeader: {
     flexDirection: 'row',

@@ -78,7 +78,7 @@ export default function PartnerPreferencesScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, minHeight: 0, backgroundColor: colors.background },
   scroll: { padding: 14 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   card: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', backgroundColor: colors.surface, borderRadius: radii.lg, padding: 16, borderWidth: 1, borderColor: colors.border },

@@ -105,7 +105,7 @@ export default function CoManagerScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, minHeight: 0, backgroundColor: colors.background },
   scroll: { padding: 14, paddingBottom: 30 },
   wrapper: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' },
   card: { backgroundColor: colors.surface, borderRadius: radii.lg, padding: 16, borderWidth: 1, borderColor: colors.border, marginBottom: 12 },

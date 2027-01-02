@@ -103,7 +103,7 @@ export default function DeactivateAccountScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, minHeight: 0, backgroundColor: colors.background },
   scroll: { padding: 14 },
   card: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', backgroundColor: colors.surface, borderRadius: radii.lg, padding: 16, borderWidth: 1, borderColor: colors.border },
   title: { fontSize: 20, fontWeight: '800', color: colors.text, marginBottom: 12 },

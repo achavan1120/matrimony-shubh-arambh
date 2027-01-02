@@ -33,6 +33,9 @@ import DeactivateAccountScreen from './src/screens/DeactivateAccountScreen';
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 const MOBILE_WEB_MAX_WIDTH = 767;
+const WEB_SCENE_STYLE = Platform.OS === 'web'
+  ? { flex: 1, minHeight: 0, overflow: 'hidden' }
+  : { flex: 1 };
 
 const webStyles = StyleSheet.create({
   shell: {
@@ -94,6 +97,7 @@ function NativeAppTabs() {
   const { t } = useI18n();
   return (
     <Tab.Navigator
+      sceneContainerStyle={WEB_SCENE_STYLE}
       screenOptions={({ route }) => ({
         tabBarIcon: ({ focused, color, size }) => {
           const icons = {
@@ -186,7 +190,10 @@ function AppTabs() {
 
 function AuthStack() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName="Splash">
+    <Stack.Navigator
+      screenOptions={{ headerShown: false, gestureEnabled: false, cardStyle: WEB_SCENE_STYLE }}
+      initialRouteName="Splash"
+    >
       <Stack.Screen name="Splash" component={SplashLanguageScreen} />
       <Stack.Screen name="Login" component={LoginScreen} />
       <Stack.Screen name="Register" component={RegisterScreen} />
@@ -231,7 +238,7 @@ export default function App() {
         <NavigationContainer>
           <Stack.Navigator
             screenOptions={{
-              cardStyle: Platform.OS === 'web' ? { flex: 1, minHeight: 0, overflow: 'hidden' } : { flex: 1 },
+              cardStyle: WEB_SCENE_STYLE,
             }}
           >
             {isAuthenticated ? (

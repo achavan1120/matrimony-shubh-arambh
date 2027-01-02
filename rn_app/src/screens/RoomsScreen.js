@@ -158,6 +158,7 @@ export default function RoomsScreen({ navigation }) {
         ) : null}
 
         <FlatList
+          style={{ flex: 1, minHeight: 0 }}
           data={contacts}
           keyExtractor={(item) => String(item.userId)}
           refreshControl={
@@ -248,8 +249,8 @@ export default function RoomsScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  wrapper: { flex: 1, width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', padding: 16 },
+  screen: { flex: 1, minHeight: 0, backgroundColor: colors.background },
+  wrapper: { flex: 1, minHeight: 0, width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', padding: 16 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
   heading: { fontSize: 22, fontWeight: '800', color: colors.text },
