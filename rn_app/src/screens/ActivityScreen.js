@@ -150,8 +150,11 @@ function ActivityScreen({ navigation }) {
           renderItem={({ item }) => {
             const uid = item.user_id ?? item.USER_ID;
             const reqId = item.request_id ?? item.REQUEST_ID;
-            const name = item.full_name ?? item.FULL_NAME ?? `Member #${uid}`;
-            const status = item.status ?? item.STATUS;
+            const name = item.full_name ?? item.FULL_NAME ?? 'Member';
+            const rawStatus = item.status ?? item.STATUS;
+            const status = rawStatus
+              ? String(rawStatus).toLowerCase().replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+              : null;
             const city = item.city ?? item.CITY;
             const roomId = item.chat_room_id ?? item.CHAT_ROOM_ID;
             const viewed = item.viewed ?? item.VIEWED;
@@ -165,7 +168,7 @@ function ActivityScreen({ navigation }) {
                   <View style={styles.cardInfo}>
                     <Text style={styles.name} numberOfLines={1}>{name}</Text>
                     <Text style={styles.meta} numberOfLines={1}>
-                      {[city, status, viewed ? t('viewed') : null].filter(Boolean).join(' • ') || `Member #${uid}`}
+                      {[city, status, viewed ? t('viewed') : null].filter(Boolean).join(' • ') || 'Member'}
                     </Text>
                     {note ? <Text style={styles.note}>{t('note')}: {note}</Text> : null}
                   </View>

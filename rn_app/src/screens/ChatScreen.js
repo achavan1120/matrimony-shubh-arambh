@@ -18,6 +18,7 @@ import { authService } from '../services/auth';
 import { chatService } from '../services/chat';
 import { colors, radii, maxContentWidth } from '../theme';
 import { useI18n } from '../i18n';
+import { useToast } from '../components/ToastProvider';
 
 function formatTime(iso) {
   if (!iso) return '';
@@ -71,6 +72,7 @@ function ChatBubble({ item, isMe, currentUserId }) {
 
 function ChatScreen({ route }) {
   const { t } = useI18n();
+  const { showSuccess, showError } = useToast();
   const { roomId, otherUserId, otherName, otherOnline: initialOnline } = route.params;
   const listRef = useRef(null);
   const [messages, setMessages] = useState([]);
@@ -176,15 +178,29 @@ function ChatScreen({ route }) {
     }
   };
 
+  const confirmChatAction = (title, message) =>
+    new Promise((resolve) => {
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        resolve(window.confirm(`${title}\n\n${message}`));
+        return;
+      }
+      resolve(true);
+    });
+
   const handleBlock = async () => {
     if (!otherUserId) return;
+    const ok = await confirmChatAction('Block User', 'Are you sure you want to block this user? You will no longer receive messages from them.');
+    if (!ok) return;
     setError('');
     setStatus('');
     try {
       await profileService.blockUser(otherUserId);
       setStatus(t('userBlocked'));
+      showSuccess(t('userBlocked'));
     } catch (e) {
-      setError(e.response?.data?.message || e.message || t('failedToBlockUser'));
+      const msg = e.response?.data?.message || e.message || t('failedToBlockUser');
+      setError(msg);
+      showError(msg);
     }
   };
 
@@ -195,20 +211,28 @@ function ChatScreen({ route }) {
     try {
       await profileService.unblockUser(otherUserId);
       setStatus(t('userUnblocked'));
+      showSuccess(t('userUnblocked'));
       await loadMessages();
     } catch (e) {
-      setError(e.response?.data?.message || e.message || t('failedToUnblockUser'));
+      const msg = e.response?.data?.message || e.message || t('failedToUnblockUser');
+      setError(msg);
+      showError(msg);
     }
   };
 
   const handleReport = async () => {
+    const ok = await confirmChatAction('Report Conversation', 'Report this conversation to our safety team for review?');
+    if (!ok) return;
     setError('');
     setStatus('');
     try {
       await profileService.reportRoom(roomId, 'Reported inappropriate behavior via chat');
       setStatus(t('reported'));
+      showSuccess('Conversation reported to our safety team.');
     } catch (e) {
-      setError(e.response?.data?.message || e.message || t('failedToReportUser'));
+      const msg = e.response?.data?.message || e.message || t('failedToReportUser');
+      setError(msg);
+      showError(msg);
     }
   };
 

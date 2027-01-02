@@ -116,7 +116,7 @@ function SearchScreen({ navigation }) {
             <Ionicons name="search" size={20} color={colors.textMuted} style={styles.searchIcon} />
             <TextInput
               style={styles.searchInput}
-              placeholder={t('keywordOrProfileId')}
+              placeholder="Search by name, city, or occupation"
               placeholderTextColor={colors.textMuted}
               value={keyword}
               onChangeText={setKeyword}

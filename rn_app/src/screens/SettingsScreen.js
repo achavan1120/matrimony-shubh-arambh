@@ -142,25 +142,34 @@ export default function SettingsScreen() {
 
         <View style={[styles.card, shadow]}>
           <Text style={styles.title}>{t('photoContactPrivacy')}</Text>
+          <Text style={styles.fieldLabel}>Photo Visibility</Text>
           <View style={styles.chipRow}>
-            {['PUBLIC', 'ACCEPTED_ONLY', 'BLUR_UNTIL_APPROVED'].map((p) => (
+            {[
+              { value: 'PUBLIC', label: 'Public (Everyone)' },
+              { value: 'ACCEPTED_ONLY', label: 'Accepted Matches Only' },
+              { value: 'BLUR_UNTIL_APPROVED', label: 'Blur Until Approved' },
+            ].map((opt) => (
               <TouchableOpacity
-                key={p}
-                style={[styles.chip, photoPrivacy === p && styles.chipActive]}
-                onPress={() => setPrivacy({ photoPrivacy: p }, `Photo privacy: ${p}`)}
+                key={opt.value}
+                style={[styles.chip, photoPrivacy === opt.value && styles.chipActive]}
+                onPress={() => setPrivacy({ photoPrivacy: opt.value }, `Photo privacy: ${opt.label}`)}
               >
-                <Text style={[styles.chipText, photoPrivacy === p && styles.chipTextActive]}>{p}</Text>
+                <Text style={[styles.chipText, photoPrivacy === opt.value && styles.chipTextActive]}>{opt.label}</Text>
               </TouchableOpacity>
             ))}
           </View>
+          <Text style={styles.fieldLabel}>Contact Number Privacy</Text>
           <View style={styles.chipRow}>
-            {['ACCEPTED_PAID', 'HIDE_UNTIL_APPROVED'].map((c) => (
+            {[
+              { value: 'ACCEPTED_PAID', label: 'Accepted Matches (Paid)' },
+              { value: 'HIDE_UNTIL_APPROVED', label: 'Hide Until Approved' },
+            ].map((opt) => (
               <TouchableOpacity
-                key={c}
-                style={[styles.chip, contactPrivacy === c && styles.chipActive]}
-                onPress={() => setPrivacy({ contactPrivacy: c }, `Contact privacy: ${c}`)}
+                key={opt.value}
+                style={[styles.chip, contactPrivacy === opt.value && styles.chipActive]}
+                onPress={() => setPrivacy({ contactPrivacy: opt.value }, `Contact privacy: ${opt.label}`)}
               >
-                <Text style={[styles.chipText, contactPrivacy === c && styles.chipTextActive]}>{c}</Text>
+                <Text style={[styles.chipText, contactPrivacy === opt.value && styles.chipTextActive]}>{opt.label}</Text>
               </TouchableOpacity>
             ))}
           </View>

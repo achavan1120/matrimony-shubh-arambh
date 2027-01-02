@@ -190,18 +190,29 @@ export default function ProfileDetailScreen({ route, navigation }) {
     );
   }
 
+  const formatEnum = (val) => {
+    if (!val) return '';
+    return String(val)
+      .trim()
+      .toLowerCase()
+      .split('_')
+      .filter(Boolean)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(' ');
+  };
+
   const rowsByTab = {
     about: [
-      ['maritalStatus', detail.maritalStatus],
+      ['maritalStatus', formatEnum(detail.maritalStatus)],
       ['motherTongue', detail.motherTongue],
       ['religionCaste', [detail.religion, detail.casteNoBar ? t('casteNoBar') : detail.caste].filter(Boolean).join(' • ')],
-      ['dietSmokingDrinking', [detail.diet, detail.smoking, detail.drinking].filter(Boolean).join(' • ')],
+      ['dietSmokingDrinking', [formatEnum(detail.diet), formatEnum(detail.smoking), formatEnum(detail.drinking)].filter(Boolean).join(' • ')],
       ['hobbies', detail.hobbies],
       ['bio', detail.bio],
     ],
     family: [
-      ['familyType', detail.familyType],
-      ['familyValues', detail.familyValues],
+      ['familyType', formatEnum(detail.familyType)],
+      ['familyValues', formatEnum(detail.familyValues)],
       ["fathersOccupation", detail.fatherOccupation],
       ["mothersOccupation", detail.motherOccupation],
       ['siblings', `Brothers: ${detail.brothersCount ?? 0} (${detail.brothersMarried ?? 0} married) • Sisters: ${detail.sistersCount ?? 0} (${detail.sistersMarried ?? 0} married)`],
@@ -210,7 +221,7 @@ export default function ProfileDetailScreen({ route, navigation }) {
     career: [
       ['education', detail.education],
       ['college', detail.college],
-      ['employmentType', detail.employmentType],
+      ['employmentType', formatEnum(detail.employmentType)],
       ['occupation', detail.occupation],
       ['annualIncome', detail.annualIncomeLabel],
       ['location', [detail.city, detail.state, detail.country].filter(Boolean).join(', ')],
@@ -218,7 +229,7 @@ export default function ProfileDetailScreen({ route, navigation }) {
     horoscope: [
       ['timeOfBirth', detail.birthTime],
       ['placeOfBirth', detail.birthPlace],
-      ['manglikStatus', detail.manglik],
+      ['manglikStatus', formatEnum(detail.manglik)],
       ['gotra', detail.gotra],
     ],
   };

@@ -381,25 +381,32 @@ export default function ProfileWizardScreen({ navigation }) {
               <Field label={t('phone')} value={form.phone} onChange={(v) => setField('phone', v)} />
               <Text style={styles.label}>{t('contactPrivacy')}</Text>
               <View style={[styles.chipRow, { marginBottom: 10 }]}>
-                {['ACCEPTED_PAID', 'HIDE_UNTIL_APPROVED'].map((p) => (
+                {[
+                  { value: 'ACCEPTED_PAID', label: 'Accepted Matches (Paid)' },
+                  { value: 'HIDE_UNTIL_APPROVED', label: 'Hide Until Approved' },
+                ].map((opt) => (
                   <TouchableOpacity
-                    key={p}
-                    style={[styles.chip, form.contactPrivacy === p && styles.chipActive]}
-                    onPress={() => setField('contactPrivacy', p)}
+                    key={opt.value}
+                    style={[styles.chip, form.contactPrivacy === opt.value && styles.chipActive]}
+                    onPress={() => setField('contactPrivacy', opt.value)}
                   >
-                    <Text style={[styles.chipText, form.contactPrivacy === p && styles.chipTextActive]}>{p}</Text>
+                    <Text style={[styles.chipText, form.contactPrivacy === opt.value && styles.chipTextActive]}>{opt.label}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
               <Text style={styles.label}>{t('photoVisibility')}</Text>
               <View style={styles.chipRow}>
-                {['PUBLIC', 'ACCEPTED_ONLY', 'BLUR_UNTIL_APPROVED'].map((p) => (
+                {[
+                  { value: 'PUBLIC', label: 'Public (Everyone)' },
+                  { value: 'ACCEPTED_ONLY', label: 'Accepted Matches Only' },
+                  { value: 'BLUR_UNTIL_APPROVED', label: 'Blur Until Approved' },
+                ].map((opt) => (
                   <TouchableOpacity
-                    key={p}
-                    style={[styles.chip, form.photoPrivacy === p && styles.chipActive]}
-                    onPress={() => setField('photoPrivacy', p)}
+                    key={opt.value}
+                    style={[styles.chip, form.photoPrivacy === opt.value && styles.chipActive]}
+                    onPress={() => setField('photoPrivacy', opt.value)}
                   >
-                    <Text style={[styles.chipText, form.photoPrivacy === p && styles.chipTextActive]}>{p}</Text>
+                    <Text style={[styles.chipText, form.photoPrivacy === opt.value && styles.chipTextActive]}>{opt.label}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
@@ -416,8 +423,12 @@ export default function ProfileWizardScreen({ navigation }) {
           <TouchableOpacity style={styles.secBtn} onPress={() => saveStep(true)} disabled={saving}>
             <Text style={styles.secText}>{t('saveAndExit')}</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.priBtn} onPress={() => saveStep(step === STEP_KEYS.length - 1)} disabled={saving}>
-            <Text style={styles.priText}>{step === STEP_KEYS.length - 1 ? t('finish') : t('saveAndNext')}</Text>
+          <TouchableOpacity style={[styles.priBtn, saving && { opacity: 0.7 }]} onPress={() => saveStep(step === STEP_KEYS.length - 1)} disabled={saving}>
+            {saving ? (
+              <ActivityIndicator size="small" color={colors.white} />
+            ) : (
+              <Text style={styles.priText}>{step === STEP_KEYS.length - 1 ? t('finish') : t('saveAndNext')}</Text>
+            )}
           </TouchableOpacity>
         </View>
       </View>
@@ -435,6 +446,7 @@ function Field({ label, value, onChange, multiline, placeholder, keyboardType })
         onChangeText={onChange}
         multiline={multiline}
         placeholder={placeholder || label}
+        placeholderTextColor={colors.textMuted}
         keyboardType={keyboardType || 'default'}
       />
     </View>
